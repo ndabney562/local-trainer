@@ -1,0 +1,42 @@
+import plistlib
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "overnight.sh"
+PLIST = ROOT / "launchd" / "com.noahdabney.local-trainer-night.plist"
+
+
+def before_deadline(now, deadline="0630", arg=""):
+    """Run the script's before_deadline function with a fixed clock."""
+    body = SCRIPT.read_text()
+    start = body.index("before_deadline() {")
+    func = body[start:body.index("\n}\n", start) + 3].replace("$(date +%H%M)", now)
+    cmd = f"deadline={deadline}\n{func}\nbefore_deadline {arg}"
+    return subprocess.run(["/bin/zsh", "-c", cmd]).returncode == 0
+
+
+class OvernightTest(unittest.TestCase):
+    def test_script_parses(self):
+        subprocess.run(["/bin/zsh", "-n", str(SCRIPT)], check=True)
+
+    def test_night_window(self):
+        for now, ok in [("2259", False), ("2300", True), ("0100", True), ("0629", True), ("0630", False), ("1200", False)]:
+            self.assertEqual(before_deadline(now), ok, now)
+
+    def test_full_eval_must_start_by_0400(self):
+        self.assertTrue(before_deadline("0359", arg="0400"))
+        self.assertFalse(before_deadline("0400", arg="0400"))
+        self.assertTrue(before_deadline("2330", arg="0400"))
+
+    def test_plist_runs_script_at_2315_via_zsh(self):
+        with PLIST.open("rb") as f:
+            plist = plistlib.load(f)
+        self.assertEqual(plist["ProgramArguments"][0], "/bin/zsh")
+        self.assertIn("scripts/overnight.sh", plist["ProgramArguments"][2])
+        self.assertEqual(plist["StartCalendarInterval"], {"Hour": 23, "Minute": 15})
+
+
+if __name__ == "__main__":
+    unittest.main()
