@@ -1,0 +1,25 @@
+# Project: Local.Trainer
+
+Fine-tune small open-weight models on Noah's Mac with Apple MLX, with no API spend. Rules are in `CLAUDE.md`.
+
+- **Repo URL:** none yet. Planned: https://github.com/ndabney562/local-trainer (private). Claude Code creates it at milestone 1 with `gh repo create ndabney562/local-trainer --private`.
+- **Branch:** `main` (protected by AGENTS.md); work on `feat/<topic>` branches.
+- **Test command:** `source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unittest discover -s tests`
+- **Stack:** Python 3.12 venv (`/opt/homebrew/bin/python3.12`; system `python3` is 3.9.6, too old), `mlx-lm[train]` 0.31+, PyYAML, shell. Local teacher (optional): Ollama.
+- **Target task (first):** grade-school math word problems, benchmark GSM8K (MIT license). Picked 2026-11-03 from Noah's answers: open datasets, local teachers, objective industry metrics. More benchmarks (ARC-Challenge, MMLU subsets) come after the first promotion.
+- **Task metric and promotion margin:** exact-match accuracy of the final number on a held-out GSM8K test slice, scored locally. Promote if at least 5 points above base and format checks don't regress.
+- **Self-improvement loop (Noah's goal "get better itself"):** the student answers GSM8K train questions, a deterministic checker keeps only answers whose final number is right, and those become the next round's training rows. No Claude or ChatGPT output enters training data.
+- **Cross-project learning:** other AI projects (HiveMind first) may feed data only when the rows came from Noah or a local open-weight model, never from Claude or ChatGPT output.
+
+## Milestones
+- [x] Noah picks the target task, data source and metric
+- [x] Git repo created, `.venv` set up, `mx.default_device()` shows the GPU
+- [x] `prepare_data.py` validates, deduplicates and writes 80/10/10 splits, with unit tests
+- [ ] `fetch_gsm8k.py` converts GSM8K into chat rows in `data/raw/gsm8k/`
+- [ ] `preflight.sh` blocks training when memory, Ollama or scheduled jobs would collide
+- [ ] `evaluate.py` scores the base model on the task metric and format checks
+- [ ] `run_train.py` runs a 50-iteration smoke test end to end inside 9 GB peak memory
+- [ ] First full training run with base vs tuned scores recorded
+- [ ] Promotion rule applied; adapter fused or rejected with reasons in HANDOFF
+- [ ] Self-improvement round: student-generated, checker-verified rows retrain the model and beat the previous promotion
+- [ ] (Optional, Noah approves) promoted model served through Ollama and added to HiveMind
