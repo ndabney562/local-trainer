@@ -6,5 +6,5 @@
 - **Next step (exact):** [Assigned: Claude Code] On branch `feat/evaluate`, build `scripts/evaluate.py` with tests: load a model (+ optional `--adapter-path`) with `mlx_lm`, greedy decode (temperature 0, `--max-tokens 512`) each user prompt from a chat JSONL, score with `fetch_gsm8k.extract_answer` against the gold `Answer:` line, plus format checks (empty answer, missing `Answer:` line, hit max tokens), `--limit N` for quick runs, write per-row results and totals to `--output`. Smoke-test with `--limit 20` only when `bash scripts/preflight.sh --minutes 30` passes.
 - **Blockers:** none.
 - **Last test result:** 2026-11-03, `python -m py_compile scripts/*.py && python -m unittest discover -s tests`: 33 tests OK.
-- **Last commit hash:** 72f83f4 (`main`, merge of PR #2 GSM8K fetcher).
+- **Last commit hash:** 034b031 (`main`, merge of PR #3 preflight).
 - **Model + timestamp:** Claude Opus 5.5 (Claude Code), 2026-11-03.
