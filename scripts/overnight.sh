@@ -9,6 +9,8 @@ deadline=0630
 [[ "$1" == "--deadline" ]] && deadline="$2"
 model="mlx-community/Qwen2.5-3B-Instruct-4bit"
 py=.venv/bin/python
+# Plain HTTPS: on 2026-11-04 the Xet transfer (hf-xet 1.8.0) stalled at 0 bytes while HTTPS ran at about 500 KB/s.
+export HF_HUB_DISABLE_XET=1
 log="artifacts/overnight-$(date +%F).log"
 mkdir -p artifacts/smoke artifacts/baseline
 exec >>"$log" 2>&1
