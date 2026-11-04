@@ -16,7 +16,7 @@ Fine-tune small open-weight models on Noah's Mac with Apple MLX, with no API spe
 - [x] Git repo created, `.venv` set up, `mx.default_device()` shows the GPU
 - [x] `prepare_data.py` validates, deduplicates and writes 80/10/10 splits, with unit tests
 - [x] `fetch_gsm8k.py` converts GSM8K into chat rows in `data/raw/gsm8k/`
-- [ ] `preflight.sh` blocks training when memory, Ollama or scheduled jobs would collide
+- [x] `preflight.sh` blocks training when memory, Ollama or scheduled jobs would collide
 - [ ] `evaluate.py` scores the base model on the task metric and format checks
 - [ ] `run_train.py` runs a 50-iteration smoke test end to end inside 9 GB peak memory
 - [ ] First full training run with base vs tuned scores recorded

@@ -26,7 +26,7 @@ Curate a dataset, LoRA fine-tune a 1B-4B open-weight model with Apple MLX, and p
 - Before every training run, `scripts/preflight.sh` must pass. It checks:
   - free memory and swap (`memory_pressure`, `sysctl vm.swapusage`);
   - Ollama has no model loaded (`ollama ps` empty; free it with `ollama stop <model>`);
-  - no other heavy job is running or due within the run's expected time: `night-narration` (23:00), `tiktok-evening` (20:00), any `episode.sh`/`build.sh`/TTS process.
+  - no other heavy job is running or due within the run's expected time: `night-narration` (23:00), `tiktok-evening` (21:30), `hivemind-selfeval` (Sun 10:00), any `episode.sh`/`build.sh` process. `preflight.py` reads the times from the launchd plists.
 - Default training window: 00:30-07:00 or whenever Noah says so. Never during a scheduled content job.
 - Watch memory during the run with `vm_stat` and MLX's peak-memory report in the training log. Do not use `sudo` (it needs a password and will hang).
 
