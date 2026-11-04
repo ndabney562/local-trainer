@@ -6,5 +6,5 @@
 - **Next step (exact):** [Assigned: Claude Code] On a new branch `feat/preflight`, build `scripts/preflight.sh` per `CLAUDE.md` hard rule 2 (memory and swap, `ollama ps` empty, no content job due or running), with tests. Then `scripts/evaluate.py` on `feat/evaluate`: score base `mlx-community/Qwen2.5-3B-Instruct-4bit` on the GSM8K benchmark with `fetch_gsm8k.extract_answer`, temperature 0.
 - **Blockers:** none.
 - **Last test result:** 2026-11-03, `python -m py_compile scripts/*.py && python -m unittest discover -s tests`: 21 tests OK.
-- **Last commit hash:** 75061af (`main`, merge of PR #1).
+- **Last commit hash:** 72f83f4 (`main`, merge of PR #2 GSM8K fetcher).
 - **Model + timestamp:** Claude Opus 5.5 (Claude Code), 2026-11-03.
