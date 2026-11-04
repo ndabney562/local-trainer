@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.noahdabney.local-trainer-night</string>
+  <!-- zsh wrapper: bare interpreters are TCC-blocked from ~/Desktop. caffeinate -i stops idle sleep while it runs. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string><string>-c</string>
+    <string>/usr/bin/caffeinate -i "$HOME/Desktop/AI.Stuff/AI.Setup/Local.Trainer/scripts/overnight.sh"</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>15</integer></dict>
+  <key>StandardOutPath</key><string>/tmp/local-trainer-night.out</string>
+  <key>StandardErrorPath</key><string>/tmp/local-trainer-night.err</string>
+</dict>
+</plist>
