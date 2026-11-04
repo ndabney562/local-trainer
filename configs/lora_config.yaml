@@ -1,4 +1,4 @@
-# MLX-LM LoRA config. Keys match mlx_lm.lora (mlx-lm 0.31). Flags on the command line override these.
+# MLX-LM LoRA config. Keys match mlx_lm.lora (mlx-lm 0.32; tests/test_run_train.py checks them). Flags on the command line override these.
 model: "mlx-community/Qwen2.5-3B-Instruct-4bit"
 train: true
 fine_tune_type: lora
@@ -26,7 +26,7 @@ mask_prompt: true
 val_batches: 10
 steps_per_report: 10
 steps_per_eval: 50
-steps_per_save: 100
+save_every: 100
 
 # run_train.py rewrites this to artifacts/runs/<run>/adapters for each run.
 adapter_path: "./artifacts/adapters"
