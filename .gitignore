@@ -10,3 +10,6 @@ artifacts/*
 !artifacts/.gitkeep
 *.safetensors
 *.gguf
+data/cache/
+data/benchmarks/
+data/split_stats.json
