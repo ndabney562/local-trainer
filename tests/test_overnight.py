@@ -30,6 +30,13 @@ class OvernightTest(unittest.TestCase):
         self.assertFalse(before_deadline("0400", arg="0400"))
         self.assertTrue(before_deadline("2330", arg="0400"))
 
+    def test_eval_preflights_use_lower_memory_gate(self):
+        body = SCRIPT.read_text()
+        evals = [l for l in body.splitlines() if l.strip().startswith("wait_preflight ")]
+        self.assertEqual(len(evals), 2)
+        for line in evals:
+            self.assertIn("--min-free-pct 25", line)
+
     def test_plist_runs_script_at_2315_via_zsh(self):
         with PLIST.open("rb") as f:
             plist = plistlib.load(f)
