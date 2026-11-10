@@ -21,6 +21,10 @@ class OvernightTest(unittest.TestCase):
     def test_script_parses(self):
         subprocess.run(["/bin/zsh", "-n", str(SCRIPT)], check=True)
 
+    def test_smoke_train_waits_for_preflight(self):
+        body = SCRIPT.read_text()
+        self.assertLess(body.index("wait_preflight 30 $deadline"), body.index("scripts/run_train.py --iters 50"))
+
     def test_night_window(self):
         for now, ok in [("2259", False), ("2300", True), ("0100", True), ("0629", True), ("0630", False), ("1200", False)]:
             self.assertEqual(before_deadline(now), ok, now)
@@ -32,10 +36,15 @@ class OvernightTest(unittest.TestCase):
 
     def test_eval_preflights_use_lower_memory_gate(self):
         body = SCRIPT.read_text()
-        evals = [l for l in body.splitlines() if l.strip().startswith("wait_preflight ")]
+        waits = [l for l in body.splitlines() if l.strip().startswith("wait_preflight ")]
+        evals = [l for l in waits if "eval)" in l]
         self.assertEqual(len(evals), 2)
         for line in evals:
             self.assertIn("--min-free-pct 25", line)
+        # the smoke train keeps the full training gate (swap <= 2 GB): no eval flags on its wait
+        train = [l for l in waits if "smoke train" in l]
+        self.assertEqual(len(train), 1)
+        self.assertNotIn("--min-free-pct", train[0])
 
     def test_plist_runs_script_at_2315_via_zsh(self):
         with PLIST.open("rb") as f:

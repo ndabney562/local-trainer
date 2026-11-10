@@ -14,6 +14,8 @@ export HF_HUB_DISABLE_XET=1
 log="artifacts/overnight-$(date +%F).log"
 mkdir -p artifacts/smoke artifacts/baseline
 exec >>"$log" 2>&1
+# Every way out (done, refused, deadline, failure) posts the night's status to the Hive feed (Hive link step 5).
+trap '$py scripts/hive_status.py' EXIT
 
 say() { echo "== $* $(date '+%F %T')"; }
 notify() { osascript -e "display notification \"$1\" with title \"Local.Trainer\"" 2>/dev/null; }
@@ -64,6 +66,8 @@ fi
 # 4. 50-iteration smoke train; run_train.py runs the full training preflight itself (swap <= 2 GB).
 if ! ls artifacts/runs/*/run_log.json >/dev/null 2>&1; then
   before_deadline || { say "deadline hit before smoke train"; exit 0; }
+  # Wait out the 23:00 narration like the evals do: a single check at 23:15 refused 5 nights in a row (2026-11-05..09).
+  wait_preflight 30 $deadline || { say "preflight never passed (smoke train)"; exit 1; }
   $py scripts/run_train.py --iters 50 --preflight-minutes 30 || say "smoke train refused or failed"
 fi
 
