@@ -14,6 +14,8 @@ export HF_HUB_DISABLE_XET=1
 log="artifacts/overnight-$(date +%F).log"
 mkdir -p artifacts/smoke artifacts/baseline
 exec >>"$log" 2>&1
+# Every way out (done, refused, deadline, failure) posts the night's status to the Hive feed (Hive link step 5).
+trap '$py scripts/hive_status.py' EXIT
 
 say() { echo "== $* $(date '+%F %T')"; }
 notify() { osascript -e "display notification \"$1\" with title \"Local.Trainer\"" 2>/dev/null; }
