@@ -21,6 +21,10 @@ class OvernightTest(unittest.TestCase):
     def test_script_parses(self):
         subprocess.run(["/bin/zsh", "-n", str(SCRIPT)], check=True)
 
+    def test_smoke_train_waits_for_preflight(self):
+        body = SCRIPT.read_text()
+        self.assertLess(body.index("wait_preflight 30 $deadline"), body.index("scripts/run_train.py --iters 50"))
+
     def test_night_window(self):
         for now, ok in [("2259", False), ("2300", True), ("0100", True), ("0629", True), ("0630", False), ("1200", False)]:
             self.assertEqual(before_deadline(now), ok, now)
