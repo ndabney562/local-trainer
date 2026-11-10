@@ -17,7 +17,7 @@ Fine-tune small open-weight models on Noah's Mac with Apple MLX, with no API spe
 - [x] `prepare_data.py` validates, deduplicates and writes 80/10/10 splits, with unit tests
 - [x] `fetch_gsm8k.py` converts GSM8K into chat rows in `data/raw/gsm8k/`
 - [x] `preflight.sh` blocks training when memory, Ollama or scheduled jobs would collide
-- [ ] `evaluate.py` scores the base model on the task metric and format checks
+- [x] `evaluate.py` scores the base model on the task metric and format checks (2026-11: 78.09% GSM8K)
 - [ ] `run_train.py` runs a 50-iteration smoke test end to end inside 9 GB peak memory
 - [ ] First full training run with base vs tuned scores recorded
 - [ ] Promotion rule applied; adapter fused or rejected with reasons in HANDOFF

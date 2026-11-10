@@ -51,6 +51,18 @@ class ScheduleTest(unittest.TestCase):
         self.assertTrue(pf.schedule_conflicts(schedules, TUE_2000, 30, job_minutes=60))
         self.assertFalse(pf.schedule_conflicts(schedules, TUE_2000, 30, job_minutes=20))
 
+    def test_finished_job_no_longer_conflicts(self):
+        # 23:15 smoke train, night-narration started 23:00 and already exited.
+        now = dt.datetime(2026, 11, 9, 23, 15)
+        label = "com.noahdabney.night-narration"
+        conflicts = [(label, dt.datetime(2026, 11, 9, 23, 0))]
+        self.assertEqual(pf.drop_finished(conflicts, now, running_labels=[]), [])
+        # Still running: keep it.
+        self.assertEqual(pf.drop_finished(conflicts, now, running_labels=[label]), conflicts)
+        # Starts later tonight: keep it, we can't know yet.
+        later = [(label, dt.datetime(2026, 11, 9, 23, 40))]
+        self.assertEqual(pf.drop_finished(later, now, running_labels=[]), later)
+
     def test_no_conflict_in_clear_window(self):
         schedules = {"night": [{"Hour": 23, "Minute": 0}], "tiktok": [{"Hour": 21, "Minute": 30}]}
         start = dt.datetime(2026, 11, 4, 0, 30)
