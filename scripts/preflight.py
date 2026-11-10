@@ -142,12 +142,14 @@ def run_checks(args, now=None):
                     f"loaded: {', '.join(loaded)} (free with: ollama stop <model>)"))
 
     procs = heavy_processes(_run(["ps", "-axo", "pid=,command="]) or "")
-    jobs = running_jobs(_run(["launchctl", "list"]) or "")
+    launchctl = _run(["launchctl", "list"])
+    jobs = running_jobs(launchctl or "")
     busy = jobs + procs
     results.append(("running jobs", not busy, "none" if not busy else "; ".join(busy)))
 
-    conflicts = drop_finished(
-        schedule_conflicts(load_schedules(), now, args.minutes, args.job_minutes), now, jobs)
+    conflicts = schedule_conflicts(load_schedules(), now, args.minutes, args.job_minutes)
+    if launchctl and launchctl.strip():  # only trust "not running" when launchctl answered
+        conflicts = drop_finished(conflicts, now, jobs)
     results.append(("schedule", not conflicts,
                     f"clear for the next {args.minutes} min" if not conflicts else
                     "; ".join(f"{label.split('.')[-1]} at {start:%a %H:%M}" for label, start in conflicts)))
