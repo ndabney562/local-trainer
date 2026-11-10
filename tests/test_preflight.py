@@ -51,6 +51,31 @@ class ScheduleTest(unittest.TestCase):
         self.assertTrue(pf.schedule_conflicts(schedules, TUE_2000, 30, job_minutes=60))
         self.assertFalse(pf.schedule_conflicts(schedules, TUE_2000, 30, job_minutes=20))
 
+    def test_finished_job_no_longer_conflicts(self):
+        # 23:15 smoke train, night-narration started 23:00 and already exited.
+        now = dt.datetime(2026, 11, 9, 23, 15)
+        label = "com.noahdabney.night-narration"
+        conflicts = [(label, dt.datetime(2026, 11, 9, 23, 0))]
+        self.assertEqual(pf.drop_finished(conflicts, now, running_labels=[]), [])
+        # Still running: keep it.
+        self.assertEqual(pf.drop_finished(conflicts, now, running_labels=[label]), conflicts)
+        # Starts later tonight: keep it, we can't know yet.
+        later = [(label, dt.datetime(2026, 11, 9, 23, 40))]
+        self.assertEqual(pf.drop_finished(later, now, running_labels=[]), later)
+
+    def test_past_conflict_kept_when_launchctl_fails(self):
+        from unittest import mock
+        now = dt.datetime(2026, 11, 9, 23, 15)
+        args = pf.argparse.Namespace(minutes=30, job_minutes=90, min_free_pct=0, max_swap_mb=1e9)
+        sched = {"com.noahdabney.night-narration": [{"Hour": 23, "Minute": 0}]}
+        for launchctl, blocked in ((None, True), ("", True), ("PID\tStatus\tLabel\n", False)):
+            def fake_run(cmd, lc=launchctl):
+                return lc if cmd[0] == "launchctl" else ""
+            with mock.patch.object(pf, "_run", fake_run), \
+                    mock.patch.object(pf, "load_schedules", lambda: sched):
+                ok = dict((n, o) for n, o, _ in pf.run_checks(args, now=now))["schedule"]
+            self.assertEqual(ok, not blocked, f"launchctl={launchctl!r}")
+
     def test_no_conflict_in_clear_window(self):
         schedules = {"night": [{"Hour": 23, "Minute": 0}], "tiktok": [{"Hour": 21, "Minute": 30}]}
         start = dt.datetime(2026, 11, 4, 0, 30)

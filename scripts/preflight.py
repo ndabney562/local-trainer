@@ -83,6 +83,18 @@ def schedule_conflicts(schedules, now, run_minutes, job_minutes):
     return sorted(conflicts, key=lambda c: c[1])
 
 
+def drop_finished(conflicts, now, running_labels):
+    """Drop jobs that started before now and are no longer running.
+
+    The 90-minute job window is a guess for jobs we can't see yet. Once a job's
+    start has passed, launchctl tells us for sure: no PID means it finished.
+    Without this, night-narration (23:00, often done in minutes) blocked the
+    23:15 smoke train every night from 2026-11-06 to 11-09.
+    """
+    return [(label, start) for label, start in conflicts
+            if start > now or label in running_labels]
+
+
 def running_jobs(launchctl_text, labels=HEAVY_JOBS):
     """Heavy launchd labels that currently have a PID in `launchctl list`."""
     running = []
@@ -130,11 +142,14 @@ def run_checks(args, now=None):
                     f"loaded: {', '.join(loaded)} (free with: ollama stop <model>)"))
 
     procs = heavy_processes(_run(["ps", "-axo", "pid=,command="]) or "")
-    jobs = running_jobs(_run(["launchctl", "list"]) or "")
+    launchctl = _run(["launchctl", "list"])
+    jobs = running_jobs(launchctl or "")
     busy = jobs + procs
     results.append(("running jobs", not busy, "none" if not busy else "; ".join(busy)))
 
     conflicts = schedule_conflicts(load_schedules(), now, args.minutes, args.job_minutes)
+    if launchctl and launchctl.strip():  # only trust "not running" when launchctl answered
+        conflicts = drop_finished(conflicts, now, jobs)
     results.append(("schedule", not conflicts,
                     f"clear for the next {args.minutes} min" if not conflicts else
                     "; ".join(f"{label.split('.')[-1]} at {start:%a %H:%M}" for label, start in conflicts)))
