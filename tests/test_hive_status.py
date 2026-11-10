@@ -39,9 +39,17 @@ class HiveStatusTest(unittest.TestCase):
         self.write("artifacts/smoke/base_eval_20.json")
         self.write("artifacts/baseline/base_eval.json")
         self.assertEqual(hive_status.stage(self.root), "Smoke train")
-        self.write("artifacts/runs/r1/run_log.json")
-        self.write("data/raw/self_improve/round_0.jsonl", "")
-        self.assertEqual(hive_status.stage(self.root), "Round 0 training")
+        self.write("artifacts/runs/r1/run_log.json", json.dumps({"status": "failed: OOM"}))
+        self.assertEqual(hive_status.stage(self.root), "Smoke train", "a failed run is not a done smoke train")
+        self.write("artifacts/runs/r2/run_log.json", json.dumps({"status": "finished"}))
+        self.assertEqual(hive_status.stage(self.root), "Round 0 data")
+        self.write(hive_status.ROUND0, json.dumps({"questions": 40, "skipped_questions": 2}))
+        self.assertEqual(hive_status.summary(self.root, NOW)["summary"]["round0_questions"], 42)
+
+    def test_preflight_reason_only_while_still_failing(self):
+        retried = LOG.replace("== smoke train refused", "PASS  schedule: clear\npreflight: OK\n== smoke train started")
+        self.write("artifacts/overnight-2026-11-09.log", retried)
+        self.assertNotIn("reason", hive_status.summary(self.root, NOW)["summary"])
 
     def test_summary_from_newest_log(self):
         self.write("artifacts/overnight-2026-11-08.log", "== done 2026-11-08 06:00:00\n")

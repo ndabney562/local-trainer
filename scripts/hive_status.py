@@ -17,20 +17,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HIVEMIND = Path.home() / "AI.Stuff" / "HiveMind" / "hivemind"
 STALE_MINUTES = 30 * 60  # one night plus the day after: a missed night shows as stale
-# The pipeline in order: (stage, the file that exists once it is done).
-STAGES = [("Smoke eval", "artifacts/smoke/base_eval_20.json"),
-          ("Full base eval", "artifacts/baseline/base_eval.json"),
-          ("Smoke train", "artifacts/runs/*/run_log.json"),
-          ("Round 0 data", "data/raw/self_improve/round_0.jsonl")]
+ROUND0 = "data/raw/self_improve/round_0.stats.json"
+
+
+def _json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _trained(root: Path) -> bool:
+    """A smoke train counts only when a run finished: failed and stopped runs write run_log.json too (Codex PR #19)."""
+    return any((_json(p) or {}).get("status") == "finished" for p in root.glob("artifacts/runs/*/run_log.json"))
+
+
 SAY = re.compile(r"^== (.*?) (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)$")
 
 
 def stage(root: Path) -> str:
-    """The first stage whose output is missing, or "Round 0 training" once all listed are done."""
-    for name, pattern in STAGES:
-        if not list(root.glob(pattern)):
-            return name
-    return "Round 0 training"
+    """The first stage not yet done. Round 0's data writer leaves no finished marker, so the list stops there and
+    the summary shows its progress instead of guessing it is done."""
+    if not (root / "artifacts/smoke/base_eval_20.json").exists():
+        return "Smoke eval"
+    if not (root / "artifacts/baseline/base_eval.json").exists():
+        return "Full base eval"
+    if not _trained(root):
+        return "Smoke train"
+    return "Round 0 data"
 
 
 def last_night(root: Path) -> dict | None:
@@ -40,10 +54,15 @@ def last_night(root: Path) -> dict | None:
         return None
     text = logs[-1].read_text(encoding="utf-8", errors="replace").splitlines()
     steps = [m.group(1) for m in map(SAY.match, text) if m and m.group(1) != "done"]
-    fails = [l[len("FAIL"):].strip() for l in text if l.startswith("FAIL")]
     out = {"night": logs[-1].stem.removeprefix("overnight-"), "last": steps[-1] if steps else "no steps logged"}
-    if fails:
-        out["reason"] = "preflight: " + fails[-1]
+    # Only a preflight that is still failing: a later "preflight: OK" (a retry that passed, or a later run appended
+    # to the same log) clears it (Codex PR #19).
+    results = [n for n, l in enumerate(text) if l.startswith("preflight: ")]
+    if results and text[results[-1]].startswith("preflight: FAILED"):
+        start = results[-2] + 1 if len(results) > 1 else 0
+        fails = [l[len("FAIL"):].strip() for l in text[start:results[-1]] if l.startswith("FAIL")]
+        if fails:
+            out["reason"] = "preflight: " + fails[-1]
     return out
 
 
@@ -52,6 +71,9 @@ def summary(root: Path, now: datetime) -> dict:
     night = last_night(root)
     if night:
         s.update(night)
+    stats = _json(root / ROUND0)
+    if s["stage"] == "Round 0 data" and isinstance(stats, dict) and isinstance(stats.get("questions"), int):
+        s["round0_questions"] = stats["questions"] + int(stats.get("skipped_questions") or 0)
     try:
         s["base_accuracy"] = json.loads((root / "artifacts/baseline/base_eval.json").read_text())["accuracy"]
     except (OSError, ValueError, KeyError, TypeError):
