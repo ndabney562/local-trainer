@@ -81,6 +81,6 @@ python -m py_compile scripts/*.py && python -m unittest discover -s tests
 
 ## How to act
 - After writing or changing any script, run the test command above. Add a unit test for each validator rule.
-- If training runs out of memory or swap climbs above 2 GB: stop the run, then in this order lower `max_seq_length` to 512, then `batch_size` to 1, then `num_layers` to 8, then switch to a 1.5B model. Change one thing per retry, log it, and stop after 3 failed retries and write it up in `HANDOFF.md`.
+- If training runs out of memory or swap climbs more than 2 GB above its value at the start (or above 8 GB in total): stop the run, then in this order lower `max_seq_length` to 512, then `batch_size` to 1, then `num_layers` to 8, then switch to a 1.5B model. Change one thing per retry, log it, and stop after 3 failed retries and write it up in `HANDOFF.md`.
 - Don't download a model over 3 GB without saying so first (disk and time).
 - Subagents in `.claude/agents/` split the work: `data-curator`, `trainer`, `evaluator`. Each one writes code and runs local tools only; none of them writes training rows itself.

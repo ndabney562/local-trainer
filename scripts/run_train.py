@@ -6,7 +6,9 @@
    config.yaml (with any command-line overrides applied), run_log.json, metrics.jsonl
    and adapters/.
 3. Trains in-process through mlx_lm's train_model, logging train/val loss and peak
-   memory at every report and stopping the run if swap goes above --max-swap-mb.
+   memory at every report and stopping the run if swap goes above --max-swap-mb or grows
+   more than --max-swap-growth-mb past what it was at the start (the Mac idles at 4-5 GB of
+   old swap overnight, so the growth is what shows training is pushing memory out).
 """
 
 import argparse
@@ -79,10 +81,12 @@ def build_run_config(config, overrides, run_dir):
 class MetricsLogger:
     """mlx_lm TrainingCallback-compatible: writes metrics.jsonl and enforces the swap limit."""
 
-    def __init__(self, path, max_swap_mb, read_swap_mb):
+    def __init__(self, path, max_swap_mb, read_swap_mb, max_growth_mb=None):
         self.path = Path(path)
         self.max_swap_mb = max_swap_mb
+        self.max_growth_mb = max_growth_mb
         self.read_swap_mb = read_swap_mb
+        self.start_swap = read_swap_mb() if max_growth_mb is not None else None
         self.peak_memory_gb = 0.0
         self.last_train_loss = None
         self.last_val_loss = None
@@ -97,6 +101,9 @@ class MetricsLogger:
             f.write(json.dumps(record) + "\n")
         if swap is not None and swap > self.max_swap_mb:
             raise SwapExceeded(f"swap {swap:.0f} MB > {self.max_swap_mb:.0f} MB at iteration {record.get('iteration')}")
+        if swap is not None and self.start_swap is not None and swap - self.start_swap > self.max_growth_mb:
+            raise SwapExceeded(f"swap grew {swap - self.start_swap:.0f} MB (from {self.start_swap:.0f}) > "
+                               f"{self.max_growth_mb:.0f} MB at iteration {record.get('iteration')}")
 
     def on_train_loss_report(self, info):
         self.peak_memory_gb = max(self.peak_memory_gb, info.get("peak_memory", 0.0))
@@ -135,7 +142,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", default="configs/lora_config.yaml")
     parser.add_argument("--runs-dir", default="artifacts/runs")
-    parser.add_argument("--max-swap-mb", type=float, default=2048)
+    parser.add_argument("--max-swap-mb", type=float, default=8192, help="ceiling on total swap, also passed to preflight")
+    parser.add_argument("--max-swap-growth-mb", type=float, default=2048,
+                        help="stop if swap grows this much past its value at the start")
     parser.add_argument("--preflight-minutes", type=int, default=120, help="expected run length for preflight")
     parser.add_argument("--dry-run", action="store_true", help="check data and preflight, make no run folder")
     for key in OVERRIDE_KEYS:
@@ -158,7 +167,8 @@ def main(argv=None):
         return 1
 
     preflight = subprocess.run(["bash", str(ROOT / "scripts" / "preflight.sh"),
-                                "--minutes", str(args.preflight_minutes)])
+                                "--minutes", str(args.preflight_minutes),
+                                "--max-swap-mb", str(int(args.max_swap_mb))])
     if preflight.returncode != 0:
         print("error: preflight failed; not training", file=sys.stderr)
         return 1
@@ -177,8 +187,10 @@ def main(argv=None):
         shutil.copy(stats, run_dir / "split_stats.json")
 
     log = {"started": started.isoformat(timespec="seconds"), "config_source": args.config,
-           "overrides": applied, "split_counts": counts, "swap_limit_mb": args.max_swap_mb}
-    logger = MetricsLogger(run_dir / "metrics.jsonl", args.max_swap_mb, read_swap_mb)
+           "overrides": applied, "split_counts": counts, "swap_limit_mb": args.max_swap_mb,
+           "swap_growth_limit_mb": args.max_swap_growth_mb}
+    logger = MetricsLogger(run_dir / "metrics.jsonl", args.max_swap_mb, read_swap_mb, args.max_swap_growth_mb)
+    log["swap_start_mb"] = logger.start_swap
     t0 = time.time()
     try:
         train(run_config, logger)
