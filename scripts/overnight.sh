@@ -63,11 +63,13 @@ if [[ ! -f artifacts/baseline/base_eval.json ]]; then
   say "full eval done"
 fi
 
-# 4. 50-iteration smoke train; run_train.py runs the full training preflight itself (swap <= 2 GB).
+# 4. 50-iteration smoke train; run_train.py runs the full training preflight itself.
+#    Swap: total up to 8 GB, and the run stops if swap grows 2 GB past its start. The old 2 GB total cap
+#    refused every night of 2026-11-10..11 with the Mac idle at 4.0-4.6 GB of old swap and 54-57% free.
 if ! ls artifacts/runs/*/run_log.json >/dev/null 2>&1; then
   before_deadline || { say "deadline hit before smoke train"; exit 0; }
   # Wait out the 23:00 narration like the evals do: a single check at 23:15 refused 5 nights in a row (2026-11-05..09).
-  wait_preflight 30 $deadline || { say "preflight never passed (smoke train)"; exit 1; }
+  wait_preflight 30 $deadline --max-swap-mb 8192 || { say "preflight never passed (smoke train)"; exit 1; }
   $py scripts/run_train.py --iters 50 --preflight-minutes 30 || say "smoke train refused or failed"
 fi
 

@@ -89,6 +89,20 @@ class MetricsLoggerTest(unittest.TestCase):
                 log.on_train_loss_report({"iteration": 10, "train_loss": 2.0, "peak_memory": 6.0})
             self.assertTrue(Path(tmp, "m.jsonl").read_text())
 
+    def test_high_idle_swap_alone_does_not_stop(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = rt.MetricsLogger(Path(tmp, "m.jsonl"), 8192, lambda: 4600.0, 2048)
+            log.on_train_loss_report({"iteration": 10, "train_loss": 2.0, "peak_memory": 6.0})
+            self.assertEqual(log.start_swap, 4600.0)
+
+    def test_stops_when_swap_grows_too_much(self):
+        readings = iter([4000.0, 5000.0, 6100.0])
+        with tempfile.TemporaryDirectory() as tmp:
+            log = rt.MetricsLogger(Path(tmp, "m.jsonl"), 8192, lambda: next(readings), 2048)
+            log.on_train_loss_report({"iteration": 10, "train_loss": 2.0, "peak_memory": 6.0})
+            with self.assertRaises(rt.SwapExceeded):
+                log.on_train_loss_report({"iteration": 20, "train_loss": 1.9, "peak_memory": 6.0})
+
     def test_unreadable_swap_does_not_stop(self):
         with tempfile.TemporaryDirectory() as tmp:
             log = rt.MetricsLogger(Path(tmp, "m.jsonl"), 2048, lambda: None)
