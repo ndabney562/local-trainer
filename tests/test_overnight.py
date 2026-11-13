@@ -27,9 +27,9 @@ class OvernightTest(unittest.TestCase):
 
     def test_heavy_steps_run_through_heavy_guard(self):
         body = SCRIPT.read_text()
-        for step in ("local-trainer-smoke-eval -- $py scripts/evaluate.py",
-                     "local-trainer-full-eval -- $py scripts/evaluate.py",
-                     "local-trainer-smoke-train -- $py scripts/run_train.py"):
+        for step in ("local-trainer-smoke-eval -- zsh scripts/gate.zsh $deadline 15 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py",
+                     "local-trainer-full-eval -- zsh scripts/gate.zsh 0400 180 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py",
+                     "local-trainer-smoke-train -- zsh scripts/gate.zsh $deadline 30 --max-swap-mb 8192 -- $py scripts/run_train.py"):
             self.assertIn(step, body)
 
     def test_heavy_runs_guard_or_falls_back(self):
@@ -43,6 +43,25 @@ class OvernightTest(unittest.TestCase):
         without = subprocess.run(["/bin/zsh", "-c", script], capture_output=True, text=True,
                                  env={"HEAVY_GUARD_BIN": "/nonexistent", "PATH": "/usr/bin:/bin"}).stdout
         self.assertEqual(without, "a b|c|")
+
+    def gate(self, now, preflight="true"):
+        env = {"PATH": "/usr/bin:/bin", "GATE_NOW": now, "GATE_PREFLIGHT": preflight}
+        return subprocess.run(["/bin/zsh", str(ROOT / "scripts" / "gate.zsh"), "0400", "180", "--min-free-pct", "25",
+                               "--", "echo", "ran"], capture_output=True, text=True, env=env)
+
+    def test_gate_runs_step_inside_window(self):
+        r = self.gate("0359")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "ran"))
+
+    def test_gate_closed_after_cutoff(self):
+        r = self.gate("0412")
+        self.assertEqual(r.returncode, 75)
+        self.assertNotIn("ran", r.stdout.replace("cutoff", ""))
+
+    def test_gate_closed_when_preflight_fails(self):
+        r = self.gate("0100", preflight="false")
+        self.assertEqual(r.returncode, 75)
+        self.assertIn("preflight failed", r.stdout)
 
     def test_night_window(self):
         for now, ok in [("2259", False), ("2300", True), ("0100", True), ("0629", True), ("0630", False), ("1200", False)]:

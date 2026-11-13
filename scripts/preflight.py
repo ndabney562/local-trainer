@@ -14,7 +14,11 @@ from pathlib import Path
 
 # The checks themselves live in agent-rules (shared with heavy-guard since 2026-11-13).
 # AGENT_RULES_SCRIPTS overrides the folder. This file keeps Local.Trainer's flags and thresholds.
-sys.path.insert(0, os.environ.get("AGENT_RULES_SCRIPTS", str(Path.home() / "agent-rules" / "scripts")))
+SHARED = os.environ.get("AGENT_RULES_SCRIPTS", str(Path.home() / "agent-rules" / "scripts"))
+sys.path.insert(0, SHARED)
+if not Path(SHARED, "heavy_checks.py").is_file():  # one copy only (heavy-guard design, 2026-11-13): no local fallback
+    sys.exit(f"preflight: {SHARED}/heavy_checks.py is missing. Clone ndabney562/agent-rules to ~/agent-rules "
+             "(or set AGENT_RULES_SCRIPTS); training stays blocked until it's there.")
 
 from heavy_checks import (  # noqa: E402,F401  (re-exported: tests and callers use pf.<name>)
     HEAVY_JOBS,
