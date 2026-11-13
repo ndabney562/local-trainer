@@ -25,6 +25,25 @@ class OvernightTest(unittest.TestCase):
         body = SCRIPT.read_text()
         self.assertLess(body.index("wait_preflight 30 $deadline"), body.index("scripts/run_train.py --iters 50"))
 
+    def test_heavy_steps_run_through_heavy_guard(self):
+        body = SCRIPT.read_text()
+        for step in ("local-trainer-smoke-eval -- $py scripts/evaluate.py",
+                     "local-trainer-full-eval -- $py scripts/evaluate.py",
+                     "local-trainer-smoke-train -- $py scripts/run_train.py"):
+            self.assertIn(step, body)
+
+    def test_heavy_runs_guard_or_falls_back(self):
+        body = SCRIPT.read_text()
+        start = body.index("heavy() {")
+        func = body[start:body.index("\n}\n", start) + 3]
+        script = func + '\nheavy n -- printf "%s|" "a b" c'
+        with_guard = subprocess.run(["/bin/zsh", "-c", script], capture_output=True, text=True,
+                                    env={"HEAVY_GUARD_BIN": "/bin/echo", "PATH": "/usr/bin:/bin"}).stdout
+        self.assertEqual(with_guard.strip(), "n -- printf %s| a b c")
+        without = subprocess.run(["/bin/zsh", "-c", script], capture_output=True, text=True,
+                                 env={"HEAVY_GUARD_BIN": "/nonexistent", "PATH": "/usr/bin:/bin"}).stdout
+        self.assertEqual(without, "a b|c|")
+
     def test_night_window(self):
         for now, ok in [("2259", False), ("2300", True), ("0100", True), ("0629", True), ("0630", False), ("1200", False)]:
             self.assertEqual(before_deadline(now), ok, now)

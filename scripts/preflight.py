@@ -8,118 +8,30 @@ when a job's time changes.
 
 import argparse
 import datetime as dt
-import plistlib
-import re
-import subprocess
+import os
 import sys
 from pathlib import Path
 
-LAUNCH_AGENTS = Path.home() / "Library" / "LaunchAgents"
-HEAVY_JOBS = (
-    "com.noahdabney.night-narration",
-    "com.noahdabney.tiktok-evening",
-    "com.noahdabney.hivemind-selfeval",
+# The checks themselves live in agent-rules (shared with heavy-guard since 2026-11-13).
+# AGENT_RULES_SCRIPTS overrides the folder. This file keeps Local.Trainer's flags and thresholds.
+sys.path.insert(0, os.environ.get("AGENT_RULES_SCRIPTS", str(Path.home() / "agent-rules" / "scripts")))
+
+from heavy_checks import (  # noqa: E402,F401  (re-exported: tests and callers use pf.<name>)
+    HEAVY_JOBS,
+    HEAVY_PROCESS_PATTERNS,
+    LAUNCH_AGENTS,
+    _run,
+    drop_finished,
+    heavy_processes,
+    load_schedules,
+    next_starts,
+    ollama_loaded_models,
+    parse_memory_free_pct,
+    parse_swap_used_mb,
+    running_jobs,
+    schedule_conflicts,
+    schedule_entries,
 )
-HEAVY_PROCESS_PATTERNS = ("episode.sh", "build.sh", "night-narration.sh", "evening.sh")
-
-
-def parse_memory_free_pct(text):
-    match = re.search(r"free percentage:\s*(\d+)%", text)
-    return int(match.group(1)) if match else None
-
-
-def parse_swap_used_mb(text):
-    match = re.search(r"used = ([\d.]+)([MG])", text)
-    if not match:
-        return None
-    value = float(match.group(1))
-    return value * 1024 if match.group(2) == "G" else value
-
-
-def ollama_loaded_models(text):
-    """Model names from `ollama ps` output (first line is the header)."""
-    return [line.split()[0] for line in text.strip().splitlines()[1:] if line.strip()]
-
-
-def heavy_processes(ps_text, patterns=HEAVY_PROCESS_PATTERNS):
-    """Lines of `ps -axo pid=,command=` whose command mentions a heavy script."""
-    return [line.strip() for line in ps_text.splitlines()
-            if any(p in line for p in patterns)]
-
-
-def schedule_entries(plist):
-    """StartCalendarInterval as a list of dicts (launchd allows a dict or a list)."""
-    entries = plist.get("StartCalendarInterval", [])
-    return [entries] if isinstance(entries, dict) else list(entries)
-
-
-def next_starts(entry, now, horizon):
-    """Start times of one calendar entry in [now - 1 day, now + horizon]."""
-    starts = []
-    day = (now - dt.timedelta(days=1)).replace(second=0, microsecond=0)
-    while day <= now + horizon:
-        weekday = (day.isoweekday() % 7)  # launchd: 0 = Sunday
-        if "Weekday" not in entry or entry["Weekday"] % 7 == weekday:
-            start = day.replace(hour=entry.get("Hour", 0), minute=entry.get("Minute", 0))
-            if now - dt.timedelta(days=1) <= start <= now + horizon:
-                starts.append(start)
-        day += dt.timedelta(days=1)
-    return starts
-
-
-def schedule_conflicts(schedules, now, run_minutes, job_minutes):
-    """Jobs whose window [start, start + job_minutes] overlaps [now, now + run_minutes].
-
-    schedules: {label: [calendar entries]}. Returns [(label, start)].
-    """
-    run_end = now + dt.timedelta(minutes=run_minutes)
-    job_len = dt.timedelta(minutes=job_minutes)
-    conflicts = []
-    for label, entries in schedules.items():
-        for entry in entries:
-            for start in next_starts(entry, now, dt.timedelta(minutes=run_minutes) + dt.timedelta(days=1)):
-                if start < run_end and start + job_len > now:
-                    conflicts.append((label, start))
-    return sorted(conflicts, key=lambda c: c[1])
-
-
-def drop_finished(conflicts, now, running_labels):
-    """Drop jobs that started before now and are no longer running.
-
-    The 90-minute job window is a guess for jobs we can't see yet. Once a job's
-    start has passed, launchctl tells us for sure: no PID means it finished.
-    Without this, night-narration (23:00, often done in minutes) blocked the
-    23:15 smoke train every night from 2026-11-06 to 11-09.
-    """
-    return [(label, start) for label, start in conflicts
-            if start > now or label in running_labels]
-
-
-def running_jobs(launchctl_text, labels=HEAVY_JOBS):
-    """Heavy launchd labels that currently have a PID in `launchctl list`."""
-    running = []
-    for line in launchctl_text.splitlines():
-        parts = line.split()
-        if len(parts) == 3 and parts[2] in labels and parts[0] != "-":
-            running.append(parts[2])
-    return running
-
-
-def _run(cmd):
-    try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=30).stdout
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-
-
-def load_schedules(labels=HEAVY_JOBS, agents_dir=LAUNCH_AGENTS):
-    schedules = {}
-    for label in labels:
-        path = Path(agents_dir, f"{label}.plist")
-        if path.is_file():
-            with open(path, "rb") as f:
-                schedules[label] = schedule_entries(plistlib.load(f))
-    return schedules
 
 
 def run_checks(args, now=None):
