@@ -17,6 +17,13 @@ exec >>"$log" 2>&1
 # Every way out (done, refused, deadline, failure) posts the night's status to the Hive feed (Hive link step 5).
 trap '$py scripts/hive_status.py' EXIT
 
+# Heavy steps run through agent-rules heavy-guard: one heavy job on the Mac at a time, after load spikes pass.
+# Its wait can last 20 min, so scripts/gate.zsh re-checks the start cutoff and the preflight inside the guard.
+# (Without agent-rules the steps run unguarded, but preflight.py needs agent-rules' heavy_checks.py and stops.)
+heavy() {  # heavy <name> -- <command...>
+  local guard=${HEAVY_GUARD_BIN:-$HOME/agent-rules/scripts/heavy-guard}
+  if [[ -x $guard ]]; then "$guard" "$@"; else shift 2; "$@"; fi
+}
 say() { echo "== $* $(date '+%F %T')"; }
 notify() { osascript -e "display notification \"$1\" with title \"Local.Trainer\"" 2>/dev/null; }
 before_deadline() {  # before_deadline [HHMM], default $deadline
@@ -48,7 +55,7 @@ say "model ready"
 #    (25%, about 4 GB of 16) than training (50%). On 2026-11-04 the Mac idled at 31-44% free all night and the 50% gate blocked every eval.
 if [[ ! -f artifacts/smoke/base_eval_20.json ]]; then
   wait_preflight 15 $deadline --max-swap-mb 20000 --min-free-pct 25 || { say "preflight never passed (smoke eval)"; exit 1; }
-  $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
+  heavy local-trainer-smoke-eval -- zsh scripts/gate.zsh $deadline 15 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
     --limit 20 --output artifacts/smoke/base_eval_20.json || { notify "Smoke eval failed, see $log"; exit 1; }
   peak=$($py -c "import json;print(json.load(open('artifacts/smoke/base_eval_20.json')).get('peak_memory_gb',0))")
   say "smoke eval done, peak ${peak} GB"
@@ -58,7 +65,7 @@ fi
 # 3. Full base eval, 1,319 rows (about 2-3 h), so it must start by 04:00 to end before morning.
 if [[ ! -f artifacts/baseline/base_eval.json ]]; then
   wait_preflight 180 0400 --max-swap-mb 20000 --min-free-pct 25 || { say "preflight never passed (full eval)"; exit 1; }
-  $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
+  heavy local-trainer-full-eval -- zsh scripts/gate.zsh 0400 180 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
     --output artifacts/baseline/base_eval.json || { notify "Full eval failed, see $log"; exit 1; }
   say "full eval done"
 fi
@@ -70,7 +77,7 @@ if ! ls artifacts/runs/*/run_log.json >/dev/null 2>&1; then
   before_deadline || { say "deadline hit before smoke train"; exit 0; }
   # Wait out the 23:00 narration like the evals do: a single check at 23:15 refused 5 nights in a row (2026-11-05..09).
   wait_preflight 30 $deadline --max-swap-mb 8192 || { say "preflight never passed (smoke train)"; exit 1; }
-  $py scripts/run_train.py --iters 50 --preflight-minutes 30 || say "smoke train refused or failed"
+  heavy local-trainer-smoke-train -- zsh scripts/gate.zsh $deadline 30 --max-swap-mb 8192 -- $py scripts/run_train.py --iters 50 --preflight-minutes 30 || say "smoke train refused or failed"
 fi
 
 say "done"
