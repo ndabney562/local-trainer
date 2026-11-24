@@ -7,7 +7,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/zsh</string><string>-c</string>
-    <string>/usr/bin/caffeinate -i "$HOME/AI.Stuff/System/AI.Setup/Local.Trainer/scripts/overnight.sh"</string>
+    <string>/usr/bin/caffeinate -i "$HOME/AI.Stuff/System/Local.Trainer/scripts/overnight.sh"</string>
   </array>
   <key>StartCalendarInterval</key>
   <dict><key>Hour</key><integer>23</integer><key>Minute</key><integer>15</integer></dict>
