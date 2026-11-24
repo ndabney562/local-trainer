@@ -6,7 +6,7 @@ Curate a dataset, LoRA fine-tune a 1B-4B open-weight model with Apple MLX, and p
 1. `~/agent-rules/AGENTS.md`: universal rules (branches, tests before push, HANDOFF, numbered replies). They win over this file.
 2. `PROJECT.md` (repo, test command, milestones) and `HANDOFF.md` (the `Next step (exact)` line is the live task).
 3. `~/Desktop/AI.Stuff/STYLE.md` before writing any doc here.
-4. `~/Desktop/AI.Stuff/AI.Setup/Claude.Stuff/SHORTLIST.md` for skills and connectors.
+4. `~/AI.Stuff/System/Claude.Setup/SHORTLIST.md` for skills and connectors.
 
 ## Hard rules
 
@@ -55,7 +55,7 @@ Curate a dataset, LoRA fine-tune a 1B-4B open-weight model with Apple MLX, and p
 
 ### Setup (once)
 ```bash
-cd ~/Desktop/AI.Stuff/AI.Setup/Local.Trainer
+cd ~/AI.Stuff/System/Local.Trainer
 python3 --version                      # want 3.10+; if older, install one with: brew install python@3.12
 python3 -m venv .venv && source .venv/bin/activate
 pip install --upgrade pip
