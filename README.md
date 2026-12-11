@@ -14,8 +14,6 @@
 
 <br/>
 
-<br/>
-
 ## Overview
 
 `Local.Trainer` curates chat-format datasets, enforces memory and schedule preflight gates, runs LoRA fine-tuning via `mlx_lm`, and promotes an adapter only when it beats the base model by at least 5 percentage points on GSM8K (`exact McNemar p < 0.05`) without increasing format failures.
@@ -62,16 +60,9 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 
 ## Connected Projects
 
-<table width="100%">
-  <tr>
-    <td width="50%" valign="top"><b>Local Video Lab</b><br/><sub>Local Mac open-weight video generation lab</sub><br/><a href="https://github.com/ndabney562/local-video-lab">Repository</a></td>
-    <td width="50%" valign="top"><b>HiveMind</b><br/><sub>Local multi-AI router using Ollama & MLX</sub><br/><a href="https://github.com/ndabney562/hivemind">Repository</a></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><b>Budget</b><br/><sub>Cost ledgers tracking $0 local inference</sub><br/><a href="https://github.com/ndabney562/budget">Repository</a></td>
-    <td width="50%"></td>
-  </tr>
-</table>
+- **Local Video Lab** — Local Mac open-weight video generation lab · [Repository](https://github.com/ndabney562/local-video-lab)
+- **HiveMind** — Local multi-AI router using Ollama & MLX · [Repository](https://github.com/ndabney562/hivemind)
+- **Budget** — Cost ledgers tracking $0 local inference · [Repository](https://github.com/ndabney562/budget)
 
 <br/>
 
