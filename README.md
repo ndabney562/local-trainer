@@ -1,13 +1,13 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/families/ai-systems-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/families/ai-systems-light.svg">
-  <img alt="Local Trainer" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/families/ai-systems-dark.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/banners/local-trainer-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/banners/local-trainer-light.svg">
+  <img alt="Local Trainer" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/banners/local-trainer-dark.svg" width="100%">
 </picture>
 
-<h2>Local Trainer</h2>
-<p><b>Apple MLX fine-tuning pipelines for small open-weight models on Mac with zero API cost</b></p>
+<br/>
+
 <p><code>Python · Apple MLX · Zero-Cost Fine-Tuning</code> · <a href="#connected-projects">Connected Projects</a> · <a href="https://github.com/ndabney562">← Noah Dabney</a></p>
 
 </div>
@@ -60,9 +60,10 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 
 ## Connected Projects
 
-- **Local Video Lab** — Local Mac open-weight video generation lab · [Repository](https://github.com/ndabney562/local-video-lab)
-- **HiveMind** — Local multi-AI router using Ollama & MLX · [Repository](https://github.com/ndabney562/hivemind)
-- **Budget** — Cost ledgers tracking $0 local inference · [Repository](https://github.com/ndabney562/budget)
+- **Auto AI Gen** — Multi-model autonomous AI engineering control plane · [Repository](https://github.com/ndabney562/auto-ai-gen)
+- **Weekly Cleanup** — Weekly Mac backup & secret check-up utility · [Repository](https://github.com/ndabney562/weekly-cleanup)
+- **Colorfigures** — Scientific figure styling & palette validator · [Repository](https://github.com/ndabney562/colorfigures)
+- **HiveMind (Phone App)** — Phone-first PWA & Apple Shortcuts AI router · [**Live**](https://ndabney562.github.io/hivemind-app/) · [Repository](https://github.com/ndabney562/hivemind-app)
 
 <br/>
 
