@@ -6,15 +6,13 @@
   <img alt="Local Trainer" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/families/ai-systems-dark.svg" width="100%">
 </picture>
 
-<h1>Local Trainer</h1>
-
+<h2>Local Trainer</h2>
 <p><b>Apple MLX fine-tuning pipelines for small open-weight models on Mac with zero API cost</b></p>
-
-<p><code>Python · Apple MLX · Zero-Cost Fine-Tuning</code></p>
-
-<p><a href="#connected-projects">Connected Projects</a> · <a href="https://github.com/ndabney562">← Noah Dabney</a></p>
+<p><code>Python · Apple MLX · Zero-Cost Fine-Tuning</code> · <a href="#connected-projects">Connected Projects</a> · <a href="https://github.com/ndabney562">← Noah Dabney</a></p>
 
 </div>
+
+<br/>
 
 <br/>
 
@@ -64,11 +62,16 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 
 ## Connected Projects
 
-| Project | Relationship | Links |
-|---|---|---|
-| **Local Video Lab** | Local Mac open-weight video generation lab | [Repository](https://github.com/ndabney562/local-video-lab) |
-| **HiveMind** | Local multi-AI router using Ollama & MLX | [Repository](https://github.com/ndabney562/hivemind) |
-| **Budget** | Cost ledgers tracking $0 local inference | [Repository](https://github.com/ndabney562/budget) |
+<table width="100%">
+  <tr>
+    <td width="50%" valign="top"><b>Local Video Lab</b><br/><sub>Local Mac open-weight video generation lab</sub><br/><a href="https://github.com/ndabney562/local-video-lab">Repository</a></td>
+    <td width="50%" valign="top"><b>HiveMind</b><br/><sub>Local multi-AI router using Ollama & MLX</sub><br/><a href="https://github.com/ndabney562/hivemind">Repository</a></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><b>Budget</b><br/><sub>Cost ledgers tracking $0 local inference</sub><br/><a href="https://github.com/ndabney562/budget">Repository</a></td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 <br/>
 
