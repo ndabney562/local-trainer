@@ -1,11 +1,22 @@
-# Local.Trainer
+<div align="center">
 
-Local Apple MLX pipeline for LoRA fine-tuning 1B–4B open-weight models on a 16 GB Mac with zero API spend.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/families/ai-systems-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/families/ai-systems-light.svg">
+  <img alt="Local Trainer" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/families/ai-systems-dark.svg" width="100%">
+</picture>
 
-![Python](https://img.shields.io/badge/Python-3.12-0284C7?style=flat-square&labelColor=0F172A)
-![Framework](https://img.shields.io/badge/MLX-mlx--lm_0.32%2B-0284C7?style=flat-square&labelColor=0F172A)
-![Benchmark](https://img.shields.io/badge/GSM8K_base-78.09%25-0284C7?style=flat-square&labelColor=0F172A)
-![Hardware](https://img.shields.io/badge/Apple_Silicon-16_GB_Unified-0284C7?style=flat-square&labelColor=0F172A)
+<h1>Local Trainer</h1>
+
+<p><b>Apple MLX fine-tuning pipelines for small open-weight models on Mac with zero API cost</b></p>
+
+<p><code>Python · Apple MLX · Zero-Cost Fine-Tuning</code></p>
+
+<p><a href="#connected-projects">Connected Projects</a> · <a href="https://github.com/ndabney562">← Noah Dabney</a></p>
+
+</div>
+
+<br/>
 
 ## Overview
 
@@ -48,3 +59,27 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 - `scripts/evaluate.py`, `scripts/compare.py` — Greedy decoding, `Answer: <number>` extraction, format checks, and McNemar promotion gate
 - `scripts/self_improve.py`, `scripts/hive_status.py`, `scripts/overnight.sh` — Checker-verified self-improvement sampler, Hive feed publisher, and launchd overnight runner (`launchd/com.noahdabney.local-trainer-night.plist`)
 - `tests/` — Unit test suites (`test_compare.py`, `test_evaluate.py`, `test_fetch_gsm8k.py`, `test_hive_status.py`, `test_overnight.py`, `test_preflight.py`, `test_prepare_data.py`, `test_run_train.py`, `test_self_improve.py`)
+
+<br/>
+
+## Connected Projects
+
+| Project | Relationship | Links |
+|---|---|---|
+| **Local Video Lab** | Local Mac open-weight video generation lab | [Repository](https://github.com/ndabney562/local-video-lab) |
+| **HiveMind** | Local multi-AI router using Ollama & MLX | [Repository](https://github.com/ndabney562/hivemind) |
+| **Budget** | Cost ledgers tracking $0 local inference | [Repository](https://github.com/ndabney562/budget) |
+
+<br/>
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/dividers/rule-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/dividers/rule-light.svg">
+  <img alt="" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/dividers/rule-dark.svg" width="100%">
+</picture>
+
+<sub>Part of <a href="https://github.com/ndabney562">Noah Dabney (@ndabney562)</a> · Editorial Engineering Studio</sub>
+
+</div>
