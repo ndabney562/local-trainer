@@ -12,6 +12,9 @@
 
 </div>
 
+> [!TIP]
+> **TL;DR:** Zero-cost Apple MLX LoRA fine-tuning pipeline on Mac that only promotes an adapter when it beats the base model by +5 pts on GSM8K (`McNemar p < 0.05`).
+
 <br/>
 
 ## Overview
@@ -20,20 +23,16 @@
 
 ## Pipeline
 
-```mermaid
-flowchart LR
-  Fetch["fetch_gsm8k.py (GSM8K rows)"] --> Prep["prepare_data.py (80/10/10 split)"]
-  Prep --> Gate["preflight.sh + gate.zsh (RAM & swap guard)"]
-  Gate --> Train["run_train.py (mlx_lm LoRA)"]
-  Train --> Eval["evaluate.py (Exact-match & format)"]
-  Eval --> Compare["compare.py (McNemar p < 0.05)"]
-  Compare -->|"Promote (+5 pts)"| Self["self_improve.py (Round N data)"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-light.svg">
+  <img alt="local-trainer workflow diagram" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-dark.svg" width="100%">
+</picture>
 
 ## Quick start
 
 ```bash
-cd ~/AI.Stuff/System/Local.Trainer
+git clone https://github.com/ndabney562/local-trainer.git && cd local-trainer
 source .venv/bin/activate
 python scripts/prepare_data.py --input-dir data/raw --output-dir data
 bash scripts/preflight.sh
