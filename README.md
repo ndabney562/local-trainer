@@ -61,7 +61,6 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 
 - **Auto AI Gen** — Multi-model autonomous AI engineering control plane · [Repository](https://github.com/ndabney562/auto-ai-gen)
 - **Weekly Cleanup** — Weekly Mac backup & secret check-up utility · [Repository](https://github.com/ndabney562/weekly-cleanup)
-- **Colorfigures** — Scientific figure styling & palette validator · [Repository](https://github.com/ndabney562/colorfigures)
 - **HiveMind (Phone App)** — Phone-first PWA & Apple Shortcuts AI router · [**Live**](https://ndabney562.github.io/hivemind-app/) · [Repository](https://github.com/ndabney562/hivemind-app)
 
 <br/>
