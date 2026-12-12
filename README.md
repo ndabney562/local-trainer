@@ -8,12 +8,30 @@
 
 <br/>
 
-<p><code>Python · Apple MLX · Zero-Cost Fine-Tuning</code> · <a href="#connected-projects">Connected Projects</a> · <a href="https://github.com/ndabney562">← Noah Dabney</a></p>
+<p><a href="#what-this-is">What This Is</a> · <a href="#how-it-works">How It Works</a> · <a href="#for-developers">For Developers</a> · <a href="https://github.com/ndabney562">← Noah Dabney</a></p>
 
 </div>
 
-> [!TIP]
-> **TL;DR:** Zero-cost Apple MLX LoRA fine-tuning pipeline on Mac that only promotes an adapter when it beats the base model by +5 pts on GSM8K (`McNemar p < 0.05`).
+## What This Is
+
+**Local Trainer** lets you train smaller, smarter AI models right on your own Mac—completely free, with zero cloud bills.
+
+- **100% private & free:** Runs on your Mac's Apple Silicon chip with no paid API keys.
+- **Protects your Mac:** Automatically checks memory and swap before starting so your computer stays responsive.
+- **Only keeps real improvements:** Tests the trained AI against the original and keeps it only if it genuinely scores better.
+
+## How It Works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-light.svg">
+  <img alt="How Local Trainer works" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-dark.svg" width="100%">
+</picture>
+
+
+<a id="for-developers"></a>
+<details>
+<summary><b>For Developers — Technical Architecture, Setup &amp; Tests</b></summary>
 
 <br/>
 
@@ -22,12 +40,6 @@
 `Local.Trainer` curates chat-format datasets, enforces memory and schedule preflight gates, runs LoRA fine-tuning via `mlx_lm`, and promotes an adapter only when it beats the base model by at least 5 percentage points on GSM8K (`exact McNemar p < 0.05`) without increasing format failures.
 
 ## Pipeline
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-light.svg">
-  <img alt="local-trainer workflow diagram" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/diagrams/local-trainer-dark.svg" width="100%">
-</picture>
 
 ## Quick start
 
@@ -55,13 +67,13 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 - `scripts/self_improve.py`, `scripts/hive_status.py`, `scripts/overnight.sh` — Checker-verified self-improvement sampler, Hive feed publisher, and launchd overnight runner (`launchd/com.noahdabney.local-trainer-night.plist`)
 - `tests/` — Unit test suites (`test_compare.py`, `test_evaluate.py`, `test_fetch_gsm8k.py`, `test_hive_status.py`, `test_overnight.py`, `test_preflight.py`, `test_prepare_data.py`, `test_run_train.py`, `test_self_improve.py`)
 
-<br/>
+</details>
 
 ## Connected Projects
 
-- **Auto AI Gen** — Multi-model autonomous AI engineering control plane · [Repository](https://github.com/ndabney562/auto-ai-gen)
-- **Weekly Cleanup** — Weekly Mac backup & secret check-up utility · [Repository](https://github.com/ndabney562/weekly-cleanup)
-- **HiveMind (Phone App)** — Phone-first PWA & Apple Shortcuts AI router · [**Live**](https://ndabney562.github.io/hivemind-app/) · [Repository](https://github.com/ndabney562/hivemind-app)
+- **Auto AI Gen** — AI coding assistant that writes and checks code safely · [About](https://github.com/ndabney562/auto-ai-gen)
+- **Weekly Cleanup** — 1-minute weekly Mac backup and clutter check-up · [About](https://github.com/ndabney562/weekly-cleanup)
+- **HiveMind (Phone App)** — Ask Apple, Claude & ChatGPT from one iPhone screen · [**Try it**](https://ndabney562.github.io/hivemind-app/) · [About](https://github.com/ndabney562/hivemind-app)
 
 <br/>
 
@@ -73,6 +85,6 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
   <img alt="" src="https://raw.githubusercontent.com/ndabney562/ndabney562/main/assets/dividers/rule-dark.svg" width="100%">
 </picture>
 
-<sub>Part of <a href="https://github.com/ndabney562">Noah Dabney (@ndabney562)</a> · Editorial Engineering Studio</sub>
+<sub><a href="https://github.com/ndabney562">Noah Dabney (@ndabney562)</a> · Brooklyn, NY</sub>
 
 </div>
