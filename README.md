@@ -43,6 +43,8 @@
 
 ## Quick start
 
+The preflight check also needs the author's private `agent-rules` repository, so it stops on any other machine.
+
 ```bash
 git clone https://github.com/ndabney562/local-trainer.git && cd local-trainer
 source .venv/bin/activate
@@ -72,7 +74,7 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 ## Connected Projects
 
 - **Auto AI Gen** — AI coding assistant that writes and checks code safely · [About](https://github.com/ndabney562/auto-ai-gen)
-- **Weekly Cleanup** — 1-minute weekly Mac backup and clutter check-up · [About](https://github.com/ndabney562/weekly-cleanup)
+- **Weekly Cleanup** — weekly Mac backup and clutter check-up · [About](https://github.com/ndabney562/weekly-cleanup)
 - **HiveMind (Phone App)** — Ask Apple, Claude & ChatGPT from one iPhone screen · [**Try it**](https://ndabney562.github.io/hivemind-app/) · [About](https://github.com/ndabney562/hivemind-app)
 
 <br/>
