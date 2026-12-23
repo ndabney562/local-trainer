@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install "mlx-lm[train]>=0.31" pyyaml
+      - name: Compile
+        run: python -m py_compile scripts/*.py
+      - name: Tests
+        # Left out: test_preflight.py and test_run_train.py. Both need
+        # ~/agent-rules/scripts/heavy_checks.py from a private repo, so run them
+        # on the Mac. Every other test file, including new ones, runs here.
+        run: |
+          cd tests
+          mods=$(ls test_*.py | grep -vxE 'test_(preflight|run_train)\.py' | sed 's/\.py$//')
+          # With no names, unittest would discover everything, the two left out too.
+          [ -n "$mods" ] || { echo "no test files found"; exit 1; }
+          python -m unittest $mods
