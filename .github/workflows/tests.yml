@@ -27,4 +27,7 @@ jobs:
         # on the Mac. Every other test file, including new ones, runs here.
         run: |
           cd tests
-          python -m unittest $(ls test_*.py | grep -vxE 'test_(preflight|run_train)\.py' | sed 's/\.py$//')
+          mods=$(ls test_*.py | grep -vxE 'test_(preflight|run_train)\.py' | sed 's/\.py$//')
+          # With no names, unittest would discover everything, the two left out too.
+          [ -n "$mods" ] || { echo "no test files found"; exit 1; }
+          python -m unittest $mods
