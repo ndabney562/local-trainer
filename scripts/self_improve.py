@@ -2,8 +2,12 @@
 """Collect locally sampled, checker-verified GSM8K solutions for one round.
 
 The injectable generator takes prompt messages and returns (text, finish_reason).
-Output is appended and flushed after each question. Resume skips exact user-prompt
-hashes found in that output; questions with no kept solution may be retried.
+A batched generator can be used instead (see run_round). Output is appended and
+flushed after each question group. Resume skips exact user-prompt hashes found in
+that output; questions with no kept solution may be retried.
+Questions the model solves only some of the time teach the most, so they keep more
+answers (--keep-hard) than questions it always solves (--keep-per-question). Answers
+are kept in sample order: preferring short ones would teach it to skip steps.
 The sibling .stats.json describes this invocation only (pass rates are 0..1 and
 measure checker acceptance before deduplication). Dry-run uses a fixed test stub,
 never loads MLX, and should write to a temporary output rather than training data.
@@ -54,16 +58,26 @@ def check_completion(gold, text, finish_reason, max_chars=2000):
     return None
 
 
-def select_completions(completions, keep_per_question=1):
-    """Return (shortest unique texts, duplicate count, over-limit count)."""
+def select_completions(completions, limit=1):
+    """Return (first `limit` unique texts in sample order, duplicate count, over-limit count)."""
     unique = {}
     for text in completions:
-        key = " ".join(text.split())
-        if key not in unique or len(text) < len(unique[key]):
-            unique[key] = text
-    ordered = sorted(unique.values(), key=len)
-    return (ordered[:keep_per_question], len(completions) - len(unique),
-            max(0, len(unique) - keep_per_question))
+        unique.setdefault(" ".join(text.split()), text)
+    texts = list(unique.values())
+    return texts[:limit], len(completions) - len(texts), max(0, len(texts) - limit)
+
+
+def drop_torn_tail(path):
+    """Cut a half-written last line left by a disconnect, so resume can read the file."""
+    data = Path(path).read_bytes()
+    head, _, tail = data.rpartition(b"\n")
+    if not tail.strip():
+        return
+    try:
+        json.loads(tail)
+    except ValueError:
+        with open(path, "r+b") as f:
+            f.truncate(len(head) + 1 if head else 0)
 
 
 def prompt_hash(messages):
@@ -110,28 +124,36 @@ def dry_generate(messages):
 
 
 def run_round(rows, generate_fn, output, k=4, keep_per_question=1,
-              max_chars=2000, peak_memory_fn=None, metadata=None):
+              max_chars=2000, peak_memory_fn=None, metadata=None, keep_hard=3,
+              generate_batch_fn=None, batch_size=1):
     """Append accepted chat rows and return per-invocation stats.
 
-    Each sample gets at most one rejection reason, including duplicate/keep-limit
-    discards, so samples == kept_rows + sum(rejected.values()). Checkpoint stats
-    after each question, using atomic replacement; an interrupted question is
-    retried if it did not write a kept row. No gold answer is passed to generate_fn.
+    generate_batch_fn(list of prompts, k) returns, per prompt, k (text, finish_reason)
+    pairs, for up to batch_size questions at a time; without it generate_fn(prompt) is
+    called k times per question. Each sample gets at most one rejection reason, including
+    duplicate/keep-limit discards, so samples == kept_rows + sum(rejected.values()).
+    Checkpoint stats after each group, using atomic replacement; an interrupted group is
+    retried where it did not write a kept row. No gold answer is passed to a generator.
     """
-    if k < 1 or keep_per_question < 1 or max_chars < 1:
-        raise ValueError("k, keep_per_question and max_chars must be positive")
+    if min(k, keep_per_question, keep_hard, max_chars, batch_size) < 1:
+        raise ValueError("k, keep_per_question, keep_hard, max_chars and batch_size must be positive")
+    if generate_batch_fn is None:
+        def generate_batch_fn(prompts, k):
+            return [[generate_fn(prompt) for _ in range(k)] for prompt in prompts]
     started = time.monotonic()
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     seen = set()
     existing_rows = 0
     if output.exists():
+        drop_torn_tail(output)
         for row in load_rows(output):
             seen.add(prompt_hash(row["messages"]))
             existing_rows += 1
     stats = dict(metadata or {})
     stats.update(questions=0, samples=0, kept_rows=0, skipped_questions=0,
                  existing_rows=existing_rows, pass_at_1=0.0, pass_at_k=0.0,
+                 solved_all=0, solved_some=0, solved_none=0,
                  rejected={reason: 0 for reason in REJECTION_REASONS})
     first_passes = any_passes = 0
     stats_path = output.with_suffix(".stats.json")
@@ -155,37 +177,54 @@ def run_round(rows, generate_fn, output, k=4, keep_per_question=1,
     with output.open("a", encoding="utf-8") as destination:
         if needs_newline:
             destination.write("\n")
+
+        def process(group):
+            nonlocal first_passes, any_passes
+            prompts = [row["messages"][:-1] for _, row in group]
+            batch = generate_batch_fn(prompts, k)
+            if len(batch) != len(group) or any(len(samples) != k for samples in batch):
+                raise ValueError("generator returned the wrong number of samples")
+            for (key, row), prompt, samples in zip(group, prompts, batch):
+                gold = extract_answer(row["messages"][-1]["content"])
+                correct = []
+                for sample_index, (text, finish_reason) in enumerate(samples):
+                    reason = check_completion(gold, text, finish_reason, max_chars)
+                    stats["samples"] += 1
+                    if reason:
+                        stats["rejected"][reason] += 1
+                    else:
+                        correct.append(text)
+                        first_passes += sample_index == 0
+                any_passes += bool(correct)
+                solved = "all" if len(correct) == k else "some" if correct else "none"
+                stats[f"solved_{solved}"] += 1
+                kept, duplicates, over_limit = select_completions(
+                    correct, keep_hard if solved == "some" else keep_per_question)
+                stats["rejected"]["duplicate"] += duplicates
+                stats["rejected"]["keep_limit"] += over_limit
+                for text in kept:
+                    result = {"messages": prompt + [{"role": "assistant", "content": text}]}
+                    destination.write(json.dumps(result, ensure_ascii=False) + "\n")
+                if kept:
+                    seen.add(key)
+                stats["questions"] += 1
+                stats["kept_rows"] += len(kept)
+            destination.flush()
+            checkpoint()
+
+        group, pending = [], set()
         for row in rows:
-            messages = row["messages"]
-            key = prompt_hash(messages)
-            if key in seen:
+            key = prompt_hash(row["messages"])
+            if key in seen or key in pending:
                 stats["skipped_questions"] += 1
                 continue
-            prompt, gold = messages[:-1], extract_answer(messages[-1]["content"])
-            correct = []
-            for sample_index in range(k):
-                text, finish_reason = generate_fn(prompt)
-                reason = check_completion(gold, text, finish_reason, max_chars)
-                stats["samples"] += 1
-                if reason:
-                    stats["rejected"][reason] += 1
-                else:
-                    correct.append(text)
-                    if sample_index == 0:
-                        first_passes += 1
-            any_passes += bool(correct)
-            kept, duplicates, over_limit = select_completions(correct, keep_per_question)
-            stats["rejected"]["duplicate"] += duplicates
-            stats["rejected"]["keep_limit"] += over_limit
-            for text in kept:
-                result = {"messages": prompt + [{"role": "assistant", "content": text}]}
-                destination.write(json.dumps(result, ensure_ascii=False) + "\n")
-            destination.flush()
-            if kept:
-                seen.add(key)
-            stats["questions"] += 1
-            stats["kept_rows"] += len(kept)
-            checkpoint()
+            group.append((key, row))
+            pending.add(key)
+            if len(group) == batch_size:
+                process(group)
+                group, pending = [], set()
+        if group:
+            process(group)
     checkpoint()
     return stats
 
@@ -205,11 +244,14 @@ def main(argv=None):
     parser.add_argument("--top-p", type=float, default=0.95)
     parser.add_argument("--max-tokens", type=int, default=512)
     parser.add_argument("--max-chars", type=int, default=2000)
-    parser.add_argument("--keep-per-question", type=int, default=1)
+    parser.add_argument("--keep-per-question", type=int, default=1,
+                        help="answers kept when every sample was right")
+    parser.add_argument("--keep-hard", type=int, default=3,
+                        help="answers kept when only some samples were right")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    if min(args.k, args.max_tokens, args.max_chars, args.keep_per_question) < 1:
-        parser.error("k, max-tokens, max-chars and keep-per-question must be positive")
+    if min(args.k, args.max_tokens, args.max_chars, args.keep_per_question, args.keep_hard) < 1:
+        parser.error("k, max-tokens, max-chars, keep-per-question and keep-hard must be positive")
     if args.start < 0 or (args.limit is not None and args.limit < 0):
         parser.error("start and limit must be nonnegative")
     if not 0 <= args.temperature or not 0 < args.top_p <= 1:
@@ -225,7 +267,7 @@ def main(argv=None):
         stats = run_round(
             load_rows(args.input, args.start, args.limit), generate_fn, output,
             args.k, args.keep_per_question, args.max_chars, peak_memory_fn,
-            metadata={**vars(args), "output": str(output)})
+            metadata={**vars(args), "output": str(output)}, keep_hard=args.keep_hard)
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

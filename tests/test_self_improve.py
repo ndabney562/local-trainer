@@ -64,19 +64,19 @@ class CheckerTest(unittest.TestCase):
 
 
 class SelectionTest(unittest.TestCase):
-    def test_dedupe_and_shortest(self):
+    def test_dedupe_keeps_first_in_sample_order(self):
         kept, duplicates, over_limit = si.select_completions([
             "Long reasoning\nAnswer: 5", "  Answer:   5\n", "Answer: 5",
             "Other reasoning\nAnswer: 5",
         ])
-        self.assertEqual(kept, ["Answer: 5"])
+        self.assertEqual(kept, ["Long reasoning\nAnswer: 5"])
         self.assertEqual((duplicates, over_limit), (1, 2))
 
-    def test_keep_multiple_sorted_by_length(self):
+    def test_keep_multiple_in_sample_order(self):
         kept, duplicates, over_limit = si.select_completions([
             "Longest explanation\nAnswer: 5", "Short\nAnswer: 5", "Answer: 5",
         ], 2)
-        self.assertEqual(kept, ["Answer: 5", "Short\nAnswer: 5"])
+        self.assertEqual(kept, ["Longest explanation\nAnswer: 5", "Short\nAnswer: 5"])
         self.assertEqual((duplicates, over_limit), (0, 1))
 
 
@@ -149,11 +149,53 @@ class RoundTest(unittest.TestCase):
         si.run_round([row("q1"), row("q2")], si.dry_generate, self.output, k=1)
         self.assertEqual(len(list(si.load_rows(self.output))), 2)
 
-    def test_shortest_written_and_limit_counted(self):
+    def test_first_written_and_limit_counted(self):
         stats = si.run_round([row("q1", 5)], fake_outputs(
             "Detailed reasoning\nAnswer: 5", "Answer: 5", "Short\nAnswer: 5"), self.output, k=3)
         self.assertEqual(stats["rejected"]["keep_limit"], 2)
-        self.assertEqual(list(si.load_rows(self.output))[0]["messages"][-1]["content"], "Answer: 5")
+        self.assertEqual(list(si.load_rows(self.output))[0]["messages"][-1]["content"],
+                         "Detailed reasoning\nAnswer: 5")
+
+    def test_sometimes_right_questions_keep_more(self):
+        outputs = fake_outputs(
+            "a\nAnswer: 5", "b\nAnswer: 5", "c\nAnswer: 5",      # q1: always right
+            "a\nAnswer: 5", "b\nAnswer: 9", "c\nAnswer: 5",      # q2: sometimes right
+            "a\nAnswer: 8", "b\nAnswer: 9", "c\nAnswer: 7")      # q3: never right
+        stats = si.run_round([row(q, 5) for q in ("q1", "q2", "q3")], outputs, self.output, k=3)
+        kept = [r["messages"][0]["content"] for r in si.load_rows(self.output)]
+        self.assertEqual(kept, [row("q1")["messages"][0]["content"]] + [row("q2")["messages"][0]["content"]] * 2)
+        self.assertEqual((stats["solved_all"], stats["solved_some"], stats["solved_none"]), (1, 1, 1))
+        self.assertEqual(stats["samples"], stats["kept_rows"] + sum(stats["rejected"].values()))
+
+    def test_batches_match_one_at_a_time(self):
+        texts = ["a\nAnswer: 5", "Answer: 9", "b\nAnswer: 5", "c\nAnswer: 5", "Answer: 1", "Answer: 2"]
+        rows = [row(q, 5) for q in ("q1", "q2", "q1", "q3")]
+        one = si.run_round(rows, fake_outputs(*texts), self.output, k=2)
+        source, sizes = fake_outputs(*texts), []
+
+        def batch(prompts, k):
+            sizes.append(len(prompts))
+            return [[source(p) for _ in range(k)] for p in prompts]
+
+        other = self.output.with_name("batched.jsonl")
+        many = si.run_round(rows, None, other, k=2, generate_batch_fn=batch, batch_size=2)
+        self.assertEqual(sizes, [2, 1])
+        self.assertEqual(other.read_text(), self.output.read_text())
+        for key in ("kept_rows", "skipped_questions", "rejected", "solved_some", "pass_at_1"):
+            self.assertEqual(one[key], many[key])
+
+    def test_wrong_batch_size_from_generator_stops(self):
+        with self.assertRaises(ValueError):
+            si.run_round([row("q1")], None, self.output, k=2, generate_batch_fn=lambda p, k: [[("x", "stop")]])
+
+    def test_half_written_last_line_is_dropped_on_resume(self):
+        si.run_round([row("q1")], si.dry_generate, self.output, k=1)
+        whole = self.output.read_text()
+        self.output.write_text(whole + '{"messages": [{"ro')
+        stats = si.run_round([row("q1"), row("q2")], si.dry_generate, self.output, k=1)
+        self.assertEqual((stats["questions"], stats["skipped_questions"]), (1, 1))
+        self.assertTrue(self.output.read_text().startswith(whole))
+        self.assertEqual(len(list(si.load_rows(self.output))), 2)
 
     def test_empty_input_and_optional_peak_memory(self):
         stats = si.run_round([], si.dry_generate, self.output, peak_memory_fn=lambda: 1.23)

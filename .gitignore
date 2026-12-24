@@ -12,4 +12,5 @@ artifacts/*
 *.gguf
 data/cache/
 data/benchmarks/
+data/rounds/
 data/split_stats.json

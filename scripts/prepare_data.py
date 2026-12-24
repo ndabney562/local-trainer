@@ -68,9 +68,14 @@ def prompt_key(row):
 
 
 def load_rows(input_dir):
+    """Return (valid rows, rejections) from every *.jsonl file under input_dir."""
+    return load_files(sorted(Path(input_dir).rglob("*.jsonl")))
+
+
+def load_files(paths):
     """Return (valid rows, rejections). Rejections are (file:line, reason)."""
     rows, rejected = [], []
-    for path in sorted(Path(input_dir).rglob("*.jsonl")):
+    for path in paths:
         with open(path, encoding="utf-8") as f:
             for lineno, line in enumerate(f, 1):
                 if not line.strip():
@@ -161,7 +166,8 @@ def _count_reasons(rejected):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--input-dir", default="data/raw")
+    parser.add_argument("--input-dir", default="data/raw/gsm8k",
+                        help="never data/raw itself: that would mix in self-generated rows (use build_round.py)")
     parser.add_argument("--output-dir", default="data")
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args(argv)
