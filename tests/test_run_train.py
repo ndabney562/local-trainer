@@ -1,4 +1,6 @@
+import contextlib
 import datetime as dt
+import io
 import json
 import sys
 import tempfile
@@ -40,6 +42,27 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(cfg["batch_size"], 2)
         self.assertEqual(applied, {"iters": 50})
         self.assertEqual(cfg["adapter_path"], "/x/run/adapters")
+
+
+class TrainingLengthTest(unittest.TestCase):
+    def test_one_pass_covers_every_row(self):
+        self.assertEqual(rt.iters_for_epochs(5979, 1.0, 2), 2990)
+        self.assertEqual(rt.iters_for_epochs(100, 0.5, 2), 25)
+        self.assertEqual(rt.iters_for_epochs(1, 0.01, 2), 1)
+
+    def test_preflight_window_grows_with_the_run(self):
+        self.assertEqual(rt.preflight_minutes(50), 30)
+        self.assertEqual(rt.preflight_minutes(2990), 419)
+
+    def test_data_override_reaches_the_run_config(self):
+        cfg, applied = rt.build_run_config({"data": "data"}, {"data": "data/rounds/round_0"}, Path("/x"))
+        self.assertEqual((cfg["data"], applied), ("data/rounds/round_0", {"data": "data/rounds/round_0"}))
+
+    def test_bad_lengths_refused(self):
+        for flags in (["--epochs", "1", "--iters", "5"], ["--epochs", "0"], ["--epochs", "nan"], ["--iters", "0"]):
+            with self.subTest(flags=flags), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    rt.main(flags)
 
 
 class RunDirTest(unittest.TestCase):

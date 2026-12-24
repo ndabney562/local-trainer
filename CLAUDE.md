@@ -37,6 +37,7 @@ Curate a dataset, LoRA fine-tune a 1B-4B open-weight model with Apple MLX, and p
   A leading `system` message is allowed.
 - Deduplicate before splitting, and never let a near-duplicate of a test row sit in train (normalize whitespace and case, then hash).
 - Fixed seed (42) so splits are reproducible. Record row counts per split in the run log.
+- Train on `data/rounds/round_<N>/` (built by `build_round.py`), never on `data/train.jsonl`: that file holds GSM8K's human solutions and is only the source of questions.
 - Minimum before training: 100 train rows and 10 valid rows. Fewer means collect more data, not train anyway.
 
 ### 4. Training
@@ -66,13 +67,18 @@ python -c "import mlx.core as mx; print(mx.default_device())"   # expect Device(
 ### Run
 ```bash
 source .venv/bin/activate
-python scripts/prepare_data.py --input-dir data/raw --output-dir data
+python scripts/prepare_data.py --input-dir data/raw/gsm8k --output-dir data
 bash scripts/preflight.sh
 python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-4bit --test-file data/test.jsonl --output artifacts/runs/<run>/base_eval.json
-python scripts/run_train.py --config configs/lora_config.yaml        # wraps mlx_lm.lora, makes the run folder
+python scripts/self_improve.py --round 0                             # the model's own checked answers (about a day on the Mac)
+python scripts/build_round.py --round 0                              # splits them; refuses held-out questions
+python scripts/run_train.py --data data/rounds/round_0               # one full pass; wraps mlx_lm.lora, makes the run folder
 python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-4bit --adapter-path artifacts/runs/<run>/adapters --test-file data/test.jsonl --output artifacts/runs/<run>/tuned_eval.json
 mlx_lm.fuse --model mlx-community/Qwen2.5-3B-Instruct-4bit --adapter-path artifacts/runs/<run>/adapters --save-path artifacts/fused/<run>
 ```
+
+### Run round 0 on a free cloud GPU
+Open `notebooks/gsm8k_lora_cloud.ipynb` in Colab or Kaggle. It runs `scripts/cloud_run.py`, which resumes after a disconnect. A cloud "promote" is provisional until the 4-bit MLX model is scored on the Mac.
 
 ### Test
 ```bash

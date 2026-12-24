@@ -14,6 +14,7 @@
 import argparse
 import datetime as dt
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -29,7 +30,8 @@ from preflight import parse_swap_used_mb  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 MIN_TRAIN = 100
 MIN_VALID = 10
-OVERRIDE_KEYS = ("model", "iters", "batch_size", "max_seq_length", "num_layers", "learning_rate")
+MINUTES_PER_ITER = 0.14  # 50 iters took 5.5 min on 2026-11-12 (0.11 each), plus a margin
+OVERRIDE_KEYS = ("model", "data", "iters", "batch_size", "max_seq_length", "num_layers", "learning_rate")
 
 
 class SwapExceeded(RuntimeError):
@@ -52,6 +54,15 @@ def check_data(data_dir):
     if counts["valid"] < MIN_VALID:
         problems.append(f"valid has {counts['valid']} rows, need {MIN_VALID}")
     return counts, problems
+
+
+def iters_for_epochs(train_rows, epochs, batch_size):
+    return max(1, math.ceil(train_rows * epochs / batch_size))
+
+
+def preflight_minutes(iters):
+    """Expected run length, so preflight sees every scheduled job the run could meet."""
+    return max(30, math.ceil(iters * MINUTES_PER_ITER))
 
 
 def unknown_keys(config, known):
@@ -145,12 +156,20 @@ def main(argv=None):
     parser.add_argument("--max-swap-mb", type=float, default=8192, help="ceiling on total swap, also passed to preflight")
     parser.add_argument("--max-swap-growth-mb", type=float, default=2048,
                         help="stop if swap grows this much past its value at the start")
-    parser.add_argument("--preflight-minutes", type=int, default=120, help="expected run length for preflight")
+    parser.add_argument("--preflight-minutes", type=int,
+                        help="expected run length for preflight (default: worked out from the iterations)")
+    parser.add_argument("--epochs", type=float, help="passes over the training rows (default 1; not with --iters)")
     parser.add_argument("--dry-run", action="store_true", help="check data and preflight, make no run folder")
     for key in OVERRIDE_KEYS:
-        kind = float if key == "learning_rate" else int if key != "model" else str
+        kind = float if key == "learning_rate" else str if key in ("model", "data") else int
         parser.add_argument(f"--{key.replace('_', '-')}", dest=key, type=kind)
     args = parser.parse_args(argv)
+    if args.epochs is not None and args.iters is not None:
+        parser.error("give --epochs or --iters, not both")
+    if args.epochs is not None and not (math.isfinite(args.epochs) and args.epochs > 0):
+        parser.error("--epochs must be positive")
+    if args.iters is not None and args.iters < 1:
+        parser.error("--iters must be positive")
 
     from mlx_lm.lora import CONFIG_DEFAULTS, yaml_loader
 
@@ -161,33 +180,41 @@ def main(argv=None):
         print(f"error: unknown mlx_lm config keys in {args.config}: {', '.join(bad)}", file=sys.stderr)
         return 1
 
-    counts, problems = check_data(config.get("data", "data"))
+    overrides = {k: getattr(args, k) for k in OVERRIDE_KEYS}
+    data_dir = args.data or config.get("data", "data")
+    counts, problems = check_data(data_dir)
     if problems:
         print("error: not enough data: " + "; ".join(problems), file=sys.stderr)
         return 1
 
+    epochs = None
+    if args.iters is None:
+        epochs = args.epochs or 1.0
+        batch_size = args.batch_size or config.get("batch_size", CONFIG_DEFAULTS["batch_size"])
+        overrides["iters"] = iters_for_epochs(counts["train"], epochs, batch_size)
+    minutes = args.preflight_minutes or preflight_minutes(overrides["iters"])
+
     preflight = subprocess.run(["bash", str(ROOT / "scripts" / "preflight.sh"),
-                                "--minutes", str(args.preflight_minutes),
+                                "--minutes", str(minutes),
                                 "--max-swap-mb", str(int(args.max_swap_mb))])
     if preflight.returncode != 0:
         print("error: preflight failed; not training", file=sys.stderr)
         return 1
     if args.dry_run:
-        print(f"dry run OK: splits {counts}")
+        print(f"dry run OK: splits {counts}, {overrides['iters']} iterations, about {minutes} min")
         return 0
 
     started = dt.datetime.now()
     run_dir = make_run_dir(args.runs_dir, started)
-    overrides = {k: getattr(args, k) for k in OVERRIDE_KEYS}
     run_config, applied = build_run_config(config, overrides, run_dir)
     with open(run_dir / "config.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump(run_config, f, sort_keys=False)
-    stats = Path(config.get("data", "data"), "split_stats.json")
+    stats = Path(data_dir, "split_stats.json")
     if stats.is_file():
         shutil.copy(stats, run_dir / "split_stats.json")
 
     log = {"started": started.isoformat(timespec="seconds"), "config_source": args.config,
-           "overrides": applied, "split_counts": counts, "swap_limit_mb": args.max_swap_mb,
+           "overrides": applied, "epochs": epochs, "split_counts": counts, "swap_limit_mb": args.max_swap_mb,
            "swap_growth_limit_mb": args.max_swap_growth_mb}
     logger = MetricsLogger(run_dir / "metrics.jsonl", args.max_swap_mb, read_swap_mb, args.max_swap_growth_mb)
     log["swap_start_mb"] = logger.start_swap

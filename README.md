@@ -48,9 +48,11 @@ The preflight check also needs the author's private `agent-rules` repository, so
 ```bash
 git clone https://github.com/ndabney562/local-trainer.git && cd local-trainer
 source .venv/bin/activate
-python scripts/prepare_data.py --input-dir data/raw --output-dir data
+python scripts/prepare_data.py --input-dir data/raw/gsm8k --output-dir data
 bash scripts/preflight.sh
-python scripts/run_train.py --config configs/lora_config.yaml
+python scripts/self_improve.py --round 0
+python scripts/build_round.py --round 0
+python scripts/run_train.py --data data/rounds/round_0
 python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-4bit --adapter-path artifacts/runs/<run>/adapters --test-file data/test.jsonl --output artifacts/runs/<run>/tuned_eval.json
 ```
 
@@ -67,7 +69,9 @@ source .venv/bin/activate && python -m py_compile scripts/*.py && python -m unit
 - `scripts/run_train.py`, `configs/lora_config.yaml` — In-process `mlx_lm.lora.train_model` runner with `swap_start_mb` growth abort and per-run `artifacts/runs/<YYYY-MM-DD-HHMM>/` isolation
 - `scripts/evaluate.py`, `scripts/compare.py` — Greedy decoding, `Answer: <number>` extraction, format checks, and McNemar promotion gate
 - `scripts/self_improve.py`, `scripts/hive_status.py`, `scripts/overnight.sh` — Checker-verified self-improvement sampler, Hive feed publisher, and launchd overnight runner (`launchd/com.noahdabney.local-trainer-night.plist`)
-- `tests/` — Unit test suites (`test_compare.py`, `test_evaluate.py`, `test_fetch_gsm8k.py`, `test_hive_status.py`, `test_overnight.py`, `test_preflight.py`, `test_prepare_data.py`, `test_run_train.py`, `test_self_improve.py`)
+- `scripts/build_round.py` — Splits a round's checked answers by question and refuses any held-out question
+- `scripts/cloud_run.py`, `notebooks/gsm8k_lora_cloud.ipynb` — The whole first round on a free Colab or Kaggle GPU, resuming after a disconnect
+- `tests/` — Unit test suites (`test_build_round.py`, `test_cloud_run.py`, `test_compare.py`, `test_evaluate.py`, `test_fetch_gsm8k.py`, `test_hive_status.py`, `test_overnight.py`, `test_preflight.py`, `test_prepare_data.py`, `test_run_train.py`, `test_self_improve.py`)
 
 </details>
 

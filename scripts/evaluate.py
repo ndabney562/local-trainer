@@ -43,15 +43,25 @@ def score_output(gold_text, output, finish_reason):
     }
 
 
-def evaluate(rows, generate_fn):
-    """generate_fn(messages) -> (text, finish_reason). Returns (summary, per-row results)."""
+def evaluate(rows, generate_fn=None, generate_batch_fn=None, batch_size=1):
+    """Score rows. Returns (summary, per-row results).
+
+    generate_fn(messages) -> (text, finish_reason), or generate_batch_fn(list of
+    messages) -> a list of those pairs for up to batch_size rows at a time.
+    """
+    if generate_batch_fn is None:
+        def generate_batch_fn(prompts):
+            return [generate_fn(messages) for messages in prompts]
     results = []
-    for i, row in enumerate(rows):
-        prompt_messages, gold = row["messages"][:-1], row["messages"][-1]["content"]
-        output, finish_reason = generate_fn(prompt_messages)
-        result = {"index": i, **score_output(gold, output, finish_reason),
-                  "finish_reason": finish_reason, "output": output}
-        results.append(result)
+    for start in range(0, len(rows), batch_size):
+        batch = rows[start:start + batch_size]
+        outputs = generate_batch_fn([row["messages"][:-1] for row in batch])
+        if len(outputs) != len(batch):
+            raise ValueError("generator returned the wrong number of outputs")
+        for i, (row, (output, finish_reason)) in enumerate(zip(batch, outputs), start):
+            gold = row["messages"][-1]["content"]
+            results.append({"index": i, **score_output(gold, output, finish_reason),
+                            "finish_reason": finish_reason, "output": output})
     n = len(results)
     correct = sum(r["correct"] for r in results)
     summary = {

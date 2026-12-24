@@ -44,6 +44,19 @@ class ScoreOutputTest(unittest.TestCase):
 
 
 class EvaluateTest(unittest.TestCase):
+    def test_batches_match_one_at_a_time(self):
+        rows = [row(f"q{i}", i) for i in range(5)]
+        sizes = []
+
+        def batch(prompts):
+            sizes.append(len(prompts))
+            return [(f"Answer: {p[0]['content'][1:]}", "stop") for p in prompts]
+
+        many = ev.evaluate(rows, generate_batch_fn=batch, batch_size=2)
+        self.assertEqual(sizes, [2, 2, 1])
+        self.assertEqual(many, ev.evaluate(rows, lambda p: batch([p])[0]))
+        self.assertEqual(many[0]["correct"], 5)
+
     def test_summary_and_prompt_excludes_gold(self):
         rows = [row("q1", 4), row("q2", 7), row("q3", 9)]
         outputs = iter([("Answer: 4", "stop"), ("Answer: 8", "stop"), ("rambling", "length")])

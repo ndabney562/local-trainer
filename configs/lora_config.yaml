@@ -19,14 +19,14 @@ learning_rate: 5.0e-5   # raised from 1e-5 after the 2026-11-04 Gemini review (d
 batch_size: 2
 grad_accumulation_steps: 1
 grad_checkpoint: true
-iters: 400
+iters: 400              # only for running mlx_lm directly; run_train.py works out one full pass over the rows
 max_seq_length: 1024
 mask_prompt: true
 
 val_batches: 10
 steps_per_report: 10
-steps_per_eval: 50
-save_every: 100
+steps_per_eval: 200
+save_every: 200
 
 # run_train.py rewrites this to artifacts/runs/<run>/adapters for each run.
 adapter_path: "./artifacts/adapters"
