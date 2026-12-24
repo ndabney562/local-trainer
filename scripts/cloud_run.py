@@ -12,6 +12,7 @@ to be converted to 4-bit MLX and scored again on the Mac.
 
 import argparse
 import json
+import math
 import os
 import shutil
 import sys
@@ -29,6 +30,7 @@ import self_improve  # noqa: E402
 SEED = 42
 MAX_NEW_TOKENS = 512
 MAX_TRAIN_TOKENS = 1024
+MICRO_BATCH = 2  # rows on the GPU at once; 8 ran a 16 GB T4 out of memory at step 2
 SMOKE = {"test_questions": 32, "train_questions": 300, "train_steps": 20}
 SETTINGS = ("model", "smoke", "k", "epochs", "train_batch")
 NOTE = ("Measured on the unquantized model. Convert the merged model to 4-bit MLX and "
@@ -101,6 +103,12 @@ def pad_batch(rows, pad_id):
         batch["attention_mask"].append([1] * size + [0] * gap)
         batch["labels"].append(row["labels"] + [-100] * gap)
     return batch
+
+
+def split_batch(batch_size):
+    """Return (rows on the GPU at once, steps to accumulate) that multiply to batch_size."""
+    micro = math.gcd(batch_size, MICRO_BATCH)
+    return micro, batch_size // micro
 
 
 def last_checkpoint(folder):
@@ -188,11 +196,13 @@ class Engine:
         model.config.use_cache = False
         model.enable_input_require_grads()
         steps = 10 if max_steps > 0 else 100
+        micro, accumulate = split_batch(batch_size)
         trainer = Trainer(
             model=model,
             args=TrainingArguments(
                 output_dir=str(folder / "checkpoints"), num_train_epochs=epochs, max_steps=max_steps,
-                per_device_train_batch_size=batch_size, per_device_eval_batch_size=batch_size,
+                per_device_train_batch_size=micro, per_device_eval_batch_size=micro,
+                gradient_accumulation_steps=accumulate,
                 learning_rate=1e-4, warmup_steps=steps // 2, max_grad_norm=1.0,
                 bf16=self.bf16, fp16=not self.bf16, gradient_checkpointing=True,
                 gradient_checkpointing_kwargs={"use_reentrant": False},

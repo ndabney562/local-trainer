@@ -135,6 +135,12 @@ class PiecesTest(unittest.TestCase):
         self.assertEqual(batch, {"input_ids": [[1, 2], [3, 0]], "attention_mask": [[1, 1], [1, 0]],
                                  "labels": [[-100, 2], [3, -100]]})
 
+    def test_split_batch_keeps_the_batch_size(self):
+        for batch_size in (1, 2, 3, 4, 7, 8, 16):
+            micro, accumulate = cr.split_batch(batch_size)
+            self.assertLessEqual(micro, cr.MICRO_BATCH)
+            self.assertEqual(micro * accumulate, batch_size)
+
     def test_incomplete_checkpoint_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertIsNone(cr.last_checkpoint(tmp))
