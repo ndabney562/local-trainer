@@ -36,7 +36,7 @@ class HiveStatusTest(unittest.TestCase):
 
     def test_stage_follows_outputs(self):
         self.assertEqual(hive_status.stage(self.root), "Smoke eval")
-        self.write("artifacts/smoke/base_eval_20.json")
+        self.write("artifacts/smoke/base_eval_20_8bit.json")
         self.write("artifacts/baseline/base_eval_8bit.json")
         self.assertEqual(hive_status.stage(self.root), "Smoke train")
         self.write("artifacts/runs/r1/run_log.json", json.dumps({"status": "failed: OOM"}))

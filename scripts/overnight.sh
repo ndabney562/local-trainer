@@ -52,20 +52,20 @@ done
 say "model ready"
 
 # 2. Smoke eval, 20 rows. Inference loads about 4 GB, so the eval preflights allow more swap and less free memory
-#    (25%, about 4 GB of 16) than training (50%). On 2026-11-04 the Mac idled at 31-44% free all night and the 50% gate blocked every eval.
-if [[ ! -f artifacts/smoke/base_eval_20.json ]]; then
-  wait_preflight 15 $deadline --max-swap-mb 20000 --min-free-pct 25 || { say "preflight never passed (smoke eval)"; exit 1; }
-  heavy local-trainer-smoke-eval -- zsh scripts/gate.zsh $deadline 15 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
-    --limit 20 --output artifacts/smoke/base_eval_20.json || { notify "Smoke eval failed, see $log"; exit 1; }
-  peak=$($py -c "import json;print(json.load(open('artifacts/smoke/base_eval_20.json')).get('peak_memory_gb',0))")
+#    (30%, about 4.8 GB of 16, for a 3.69 GB peak) than training (50%). On 2026-11-04 the Mac idled at 31-44% free all night and the 50% gate blocked every eval.
+if [[ ! -f artifacts/smoke/base_eval_20_8bit.json ]]; then
+  wait_preflight 15 $deadline --max-swap-mb 20000 --min-free-pct 30 || { say "preflight never passed (smoke eval)"; exit 1; }
+  heavy local-trainer-smoke-eval -- zsh scripts/gate.zsh $deadline 15 --max-swap-mb 20000 --min-free-pct 30 -- $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
+    --limit 20 --output artifacts/smoke/base_eval_20_8bit.json || { notify "Smoke eval failed, see $log"; exit 1; }
+  peak=$($py -c "import json;print(json.load(open('artifacts/smoke/base_eval_20_8bit.json')).get('peak_memory_gb',0))")
   say "smoke eval done, peak ${peak} GB"
   if (( peak >= 9 )); then notify "Smoke eval peaked at ${peak} GB (limit 9); stopped"; exit 1; fi
 fi
 
 # 3. Full base eval, 1,319 rows (about 2-3 h), so it must start by 04:00 to end before morning.
 if [[ ! -f artifacts/baseline/base_eval_8bit.json ]]; then
-  wait_preflight 180 0400 --max-swap-mb 20000 --min-free-pct 25 || { say "preflight never passed (full eval)"; exit 1; }
-  heavy local-trainer-full-eval -- zsh scripts/gate.zsh 0400 180 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
+  wait_preflight 180 0400 --max-swap-mb 20000 --min-free-pct 30 || { say "preflight never passed (full eval)"; exit 1; }
+  heavy local-trainer-full-eval -- zsh scripts/gate.zsh 0400 180 --max-swap-mb 20000 --min-free-pct 30 -- $py scripts/evaluate.py --model "$model" --test-file data/benchmarks/gsm8k_test.jsonl \
     --output artifacts/baseline/base_eval_8bit.json || { notify "Full eval failed, see $log"; exit 1; }
   say "full eval done"
 fi
