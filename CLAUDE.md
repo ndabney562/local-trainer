@@ -21,7 +21,7 @@ Curate a dataset, LoRA fine-tune a 1B-4B open-weight model with Apple MLX, and p
 - No billable API calls anywhere (`api.anthropic.com`, `api.openai.com`, paid Hermes/Nous). No API keys in this repo.
 
 ### 2. Memory safety (16 GB unified, about 10-11 GB usable)
-- Student models: 1B-4B parameters, 4-bit MLX builds from `mlx-community` (default `mlx-community/Qwen2.5-3B-Instruct-4bit`).
+- Student models: 1B-4B parameters, 8-bit MLX builds from `mlx-community` (default `mlx-community/Qwen2.5-3B-Instruct-8bit`).
 - `batch_size: 2`, `max_seq_length: 1024`, `grad_checkpoint: true`. Raise them only after a run shows peak memory under 9 GB.
 - Before every training run, `scripts/preflight.sh` must pass. It checks:
   - free memory and swap (`memory_pressure`, `sysctl vm.swapusage`);
@@ -69,16 +69,16 @@ python -c "import mlx.core as mx; print(mx.default_device())"   # expect Device(
 source .venv/bin/activate
 python scripts/prepare_data.py --input-dir data/raw/gsm8k --output-dir data
 bash scripts/preflight.sh
-python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-4bit --test-file data/test.jsonl --output artifacts/runs/<run>/base_eval.json
+python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-8bit --test-file data/test.jsonl --output artifacts/runs/<run>/base_eval.json
 python scripts/self_improve.py --round 0                             # the model's own checked answers (about a day on the Mac)
 python scripts/build_round.py --round 0                              # splits them; refuses held-out questions
 python scripts/run_train.py --data data/rounds/round_0               # one full pass; wraps mlx_lm.lora, makes the run folder
-python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-4bit --adapter-path artifacts/runs/<run>/adapters --test-file data/test.jsonl --output artifacts/runs/<run>/tuned_eval.json
-mlx_lm.fuse --model mlx-community/Qwen2.5-3B-Instruct-4bit --adapter-path artifacts/runs/<run>/adapters --save-path artifacts/fused/<run>
+python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-8bit --adapter-path artifacts/runs/<run>/adapters --test-file data/test.jsonl --output artifacts/runs/<run>/tuned_eval.json
+mlx_lm.fuse --model mlx-community/Qwen2.5-3B-Instruct-8bit --adapter-path artifacts/runs/<run>/adapters --save-path artifacts/fused/<run>
 ```
 
 ### Run round 0 on a free cloud GPU
-Open `notebooks/gsm8k_lora_cloud.ipynb` in Colab or Kaggle. It runs `scripts/cloud_run.py`, which resumes after a disconnect. A cloud "promote" is provisional until the 4-bit MLX model is scored on the Mac.
+Open `notebooks/gsm8k_lora_cloud.ipynb` in Colab or Kaggle. It runs `scripts/cloud_run.py`, which resumes after a disconnect. A cloud "promote" is provisional until the 8-bit MLX model is scored on the Mac.
 
 ### Test
 ```bash
