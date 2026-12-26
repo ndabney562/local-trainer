@@ -71,7 +71,7 @@ class RunTest(unittest.TestCase):
     def test_full_run_trains_only_on_its_own_answers(self):
         report = self.run_it(FakeEngine())
         self.assertEqual((report["decision"], report["n"]), ("promote", 40))
-        self.assertIn("4-bit", report["note"])
+        self.assertIn("8-bit", report["note"])
         rows = (self.dir / "round_0/train.jsonl").read_text()
         self.assertIn("way 0", rows)
         self.assertNotIn("human words", rows)

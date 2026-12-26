@@ -53,7 +53,7 @@ bash scripts/preflight.sh
 python scripts/self_improve.py --round 0
 python scripts/build_round.py --round 0
 python scripts/run_train.py --data data/rounds/round_0
-python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-4bit --adapter-path artifacts/runs/<run>/adapters --test-file data/test.jsonl --output artifacts/runs/<run>/tuned_eval.json
+python scripts/evaluate.py --model mlx-community/Qwen2.5-3B-Instruct-8bit --adapter-path artifacts/runs/<run>/adapters --test-file data/test.jsonl --output artifacts/runs/<run>/tuned_eval.json
 ```
 
 ## Testing

@@ -7,7 +7,7 @@ output is in --workdir, so put that on storage that outlives the session.
 
 Prompts, checking, scoring and the promotion rule are the same code the Mac uses. The
 model is not quantized here, so a "promote" is provisional: the merged model still has
-to be converted to 4-bit MLX and scored again on the Mac.
+to be converted to 8-bit MLX and scored again on the Mac.
 """
 
 import argparse
@@ -33,7 +33,7 @@ MAX_TRAIN_TOKENS = 1024
 MICRO_BATCH = 2  # rows on the GPU at once; 8 ran a 16 GB T4 out of memory at step 2
 SMOKE = {"test_questions": 32, "train_questions": 300, "train_steps": 20}
 SETTINGS = ("model", "smoke", "k", "epochs", "train_batch")
-NOTE = ("Measured on the unquantized model. Convert the merged model to 4-bit MLX and "
+NOTE = ("Measured on the unquantized model. Convert the merged model to 8-bit MLX and "
         "score it again on the Mac before using it.")
 
 

@@ -1,5 +1,5 @@
 # MLX-LM LoRA config. Keys match mlx_lm.lora (mlx-lm 0.32; tests/test_run_train.py checks them). Flags on the command line override these.
-model: "mlx-community/Qwen2.5-3B-Instruct-4bit"
+model: "mlx-community/Qwen2.5-3B-Instruct-8bit"
 train: true
 fine_tune_type: lora
 data: "./data"

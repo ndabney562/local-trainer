@@ -38,9 +38,9 @@ SAY = re.compile(r"^== (.*?) (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)$")
 def stage(root: Path) -> str:
     """The first stage not yet done. Round 0's data writer leaves no finished marker, so the list stops there and
     the summary shows its progress instead of guessing it is done."""
-    if not (root / "artifacts/smoke/base_eval_20.json").exists():
+    if not (root / "artifacts/smoke/base_eval_20_8bit.json").exists():
         return "Smoke eval"
-    if not (root / "artifacts/baseline/base_eval.json").exists():
+    if not (root / "artifacts/baseline/base_eval_8bit.json").exists():
         return "Full base eval"
     if not _trained(root):
         return "Smoke train"
@@ -75,7 +75,7 @@ def summary(root: Path, now: datetime) -> dict:
     if s["stage"] == "Round 0 data" and isinstance(stats, dict) and isinstance(stats.get("questions"), int):
         s["round0_questions"] = stats["questions"] + int(stats.get("skipped_questions") or 0)
     try:
-        s["base_accuracy"] = json.loads((root / "artifacts/baseline/base_eval.json").read_text())["accuracy"]
+        s["base_accuracy"] = json.loads((root / "artifacts/baseline/base_eval_8bit.json").read_text())["accuracy"]
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return {"schema": 1, "app": "local-trainer", "written_at": now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

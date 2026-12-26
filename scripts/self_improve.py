@@ -234,7 +234,7 @@ def main(argv=None):
     parser.add_argument("--input", default="data/train.jsonl")
     parser.add_argument("--output", help="default: data/raw/self_improve/round_<N>.jsonl")
     parser.add_argument("--round", type=int, required=True)
-    parser.add_argument("--model", default="mlx-community/Qwen2.5-3B-Instruct-4bit")
+    parser.add_argument("--model", default="mlx-community/Qwen2.5-3B-Instruct-8bit")
     parser.add_argument("--adapter-path")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--start", type=int, default=0, help="zero-based input offset before --limit")

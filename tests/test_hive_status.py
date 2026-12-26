@@ -36,8 +36,8 @@ class HiveStatusTest(unittest.TestCase):
 
     def test_stage_follows_outputs(self):
         self.assertEqual(hive_status.stage(self.root), "Smoke eval")
-        self.write("artifacts/smoke/base_eval_20.json")
-        self.write("artifacts/baseline/base_eval.json")
+        self.write("artifacts/smoke/base_eval_20_8bit.json")
+        self.write("artifacts/baseline/base_eval_8bit.json")
         self.assertEqual(hive_status.stage(self.root), "Smoke train")
         self.write("artifacts/runs/r1/run_log.json", json.dumps({"status": "failed: OOM"}))
         self.assertEqual(hive_status.stage(self.root), "Smoke train", "a failed run is not a done smoke train")
@@ -54,7 +54,7 @@ class HiveStatusTest(unittest.TestCase):
     def test_summary_from_newest_log(self):
         self.write("artifacts/overnight-2026-11-08.log", "== done 2026-11-08 06:00:00\n")
         self.write("artifacts/overnight-2026-11-09.log", LOG)
-        self.write("artifacts/baseline/base_eval.json", json.dumps({"accuracy": 78.09}))
+        self.write("artifacts/baseline/base_eval_8bit.json", json.dumps({"accuracy": 78.09}))
         doc = hive_status.summary(self.root, NOW)
         self.assertEqual(doc["written_at"], "2026-11-10T12:00:00Z")
         self.assertEqual((doc["app"], doc["schema"], doc["stale_after_minutes"]), ("local-trainer", 1, 1800))
@@ -64,7 +64,7 @@ class HiveStatusTest(unittest.TestCase):
                                           "base_accuracy": 78.09})
 
     def test_no_logs_or_bad_eval(self):
-        self.write("artifacts/baseline/base_eval.json", "not json")
+        self.write("artifacts/baseline/base_eval_8bit.json", "not json")
         self.assertEqual(hive_status.summary(self.root, NOW)["summary"], {"stage": "Smoke eval"})
 
     def test_publish_hands_the_file_to_hivemind(self):

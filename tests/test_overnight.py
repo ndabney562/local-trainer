@@ -27,8 +27,8 @@ class OvernightTest(unittest.TestCase):
 
     def test_heavy_steps_run_through_heavy_guard(self):
         body = SCRIPT.read_text()
-        for step in ("local-trainer-smoke-eval -- zsh scripts/gate.zsh $deadline 15 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py",
-                     "local-trainer-full-eval -- zsh scripts/gate.zsh 0400 180 --max-swap-mb 20000 --min-free-pct 25 -- $py scripts/evaluate.py",
+        for step in ("local-trainer-smoke-eval -- zsh scripts/gate.zsh $deadline 15 --max-swap-mb 20000 --min-free-pct 30 -- $py scripts/evaluate.py",
+                     "local-trainer-full-eval -- zsh scripts/gate.zsh 0400 180 --max-swap-mb 20000 --min-free-pct 30 -- $py scripts/evaluate.py",
                      "local-trainer-smoke-train -- zsh scripts/gate.zsh $deadline 30 --max-swap-mb 8192 -- $py scripts/run_train.py"):
             self.assertIn(step, body)
 
@@ -46,7 +46,7 @@ class OvernightTest(unittest.TestCase):
 
     def gate(self, now, preflight="true"):
         env = {"PATH": "/usr/bin:/bin", "GATE_NOW": now, "GATE_PREFLIGHT": preflight}
-        return subprocess.run(["/bin/zsh", str(ROOT / "scripts" / "gate.zsh"), "0400", "180", "--min-free-pct", "25",
+        return subprocess.run(["/bin/zsh", str(ROOT / "scripts" / "gate.zsh"), "0400", "180", "--min-free-pct", "30",
                                "--", "echo", "ran"], capture_output=True, text=True, env=env)
 
     def test_gate_runs_step_inside_window(self):
@@ -78,7 +78,7 @@ class OvernightTest(unittest.TestCase):
         evals = [l for l in waits if "eval)" in l]
         self.assertEqual(len(evals), 2)
         for line in evals:
-            self.assertIn("--min-free-pct 25", line)
+            self.assertIn("--min-free-pct 30", line)
         # the smoke train keeps the full training gate (swap <= 2 GB): no eval flags on its wait
         train = [l for l in waits if "smoke train" in l]
         self.assertEqual(len(train), 1)
